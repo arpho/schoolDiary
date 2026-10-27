@@ -6,6 +6,38 @@
 
 <ion-content [fullscreen]="true" class="ion-padding">
   <div class="changelog-container">
+    <!-- Version 3.5.2 -->
+    <ion-card>
+      <ion-card-header>
+        <div class="header-status">
+          <ion-badge color="success">v3.5.2</ion-badge>
+          <span class="version-date">27 Ottobre 2026</span>
+        </div>
+        <ion-card-title>Colori Rendimento e Filtri nella Lista Valutazioni per Attività</ion-card-title>
+      </ion-card-header>
+      <ion-card-content>
+        <p>Migliorata la vista elenco delle valutazioni per attività con indicatori cromatici del rendimento e un sistema di filtraggio reattivo basato sui Signal di Angular.</p>
+
+        <ion-list lines="full">
+          <ion-item>
+            <ion-icon name="color-palette-outline" slot="start" color="primary"></ion-icon>
+            <ion-label>
+              <h3>Colori Rappresentativi del Rendimento</h3>
+              <p>Badge e indicatori laterali cromatici differenziati per evidenziare a colpo d'occhio il livello di rendimento di ciascun alunno (&ge; 7 verde, [5 - 7[ ambra, &lt; 5 rosso), con supporto completo alla Dark Mode.</p>
+            </ion-label>
+          </ion-item>
+
+          <ion-item>
+            <ion-icon name="funnel-outline" slot="start" color="secondary"></ion-icon>
+            <ion-label>
+              <h3>Filtri Reattivi con Signal (Nome & Valutazione)</h3>
+              <p>Ricerca istantanea per nome studente e pulsanti chip per filtrare rapidamente per fascia di voto, con aggiornamento in tempo reale del contatore del segmento e stato vuoto con reset rapido.</p>
+            </ion-label>
+          </ion-item>
+        </ion-list>
+      </ion-card-content>
+    </ion-card>
+
     <!-- Version 3.5.1 -->
     <ion-card>
       <ion-card-header>

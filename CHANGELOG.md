@@ -2,6 +2,12 @@
 
 Tutte le modifiche di rilievo apportate a questo progetto saranno documentate in questo file.
 
+## [3.5.2] - 2026-10-27
+
+### Aggiunto
+- **Colori Rendimento Valutazioni per Attività**: Nella vista elenco delle valutazioni per attività, i voti sono ora visualizzati con badge e indicatori laterali cromatici differenziati che riflettono il rendimento scolastico (verde per $\ge 7$, ambra per [5 - 7[, rosso per $< 5$), con supporto completo alla Dark Mode.
+- **Filtri Reattivi con Signal**: Introdotta la ricerca istantanea per nome studente e il filtro per fasce di rendimento tramite chip interattivi, con gestione automatica del contatore e stato vuoto con pulsante di ripristino filtri.
+
 ## [3.4.0] - 2026-10-26
 
 ### Sicurezza & Risoluzione Vulnerabilità Studente
