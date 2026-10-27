@@ -43,6 +43,12 @@ export interface IndicatorStat {
   percentage: number;
 }
 
+export interface GradeCountItem {
+  voto: number;
+  count: number;
+  percentage: number;
+}
+
 @Component({
   selector: 'app-evaluations4-activity',
   templateUrl: './evaluations4-activity.page.html',
@@ -110,6 +116,52 @@ export class Evaluations4ActivityPage implements OnInit, OnDestroy {
     const valid = list.filter(e => typeof e.gradeInDecimal === 'number' && !isNaN(e.gradeInDecimal));
     if (valid.length === 0) return 0;
     return Math.min(...valid.map(e => e.gradeInDecimal));
+  });
+
+  gradeCounters = computed<GradeCountItem[]>(() => {
+    const list = this.evaluations();
+    const valid = list.filter(e => typeof e.gradeInDecimal === 'number' && !isNaN(e.gradeInDecimal));
+    const total = valid.length;
+    if (total === 0) return [];
+
+    const countMap = new Map<number, number>();
+    for (const ev of valid) {
+      // Arrotonda al mezzo voto o all'intero per raggruppamento pulito (es. 6, 6.5, 7)
+      const grade = Math.round(ev.gradeInDecimal * 10) / 10;
+      countMap.set(grade, (countMap.get(grade) || 0) + 1);
+    }
+
+    const result: GradeCountItem[] = [];
+    countMap.forEach((count, voto) => {
+      result.push({
+        voto,
+        count,
+        percentage: (count / total) * 100
+      });
+    });
+
+    // Ordina i voti in ordine decrescente (o crescente per facilitare la lettura)
+    return result.sort((a, b) => b.voto - a.voto);
+  });
+
+  gradeDistribution = computed(() => {
+    const list = this.evaluations();
+    const valid = list.filter(e => typeof e.gradeInDecimal === 'number' && !isNaN(e.gradeInDecimal));
+    const total = valid.length;
+    if (total === 0) {
+      return { high: 0, mid: 0, low: 0, highPct: 0, midPct: 0, lowPct: 0 };
+    }
+    const high = valid.filter(e => e.gradeInDecimal >= 7).length;
+    const mid = valid.filter(e => e.gradeInDecimal >= 5 && e.gradeInDecimal < 7).length;
+    const low = valid.filter(e => e.gradeInDecimal < 5).length;
+    return {
+      high,
+      mid,
+      low,
+      highPct: (high / total) * 100,
+      midPct: (mid / total) * 100,
+      lowPct: (low / total) * 100
+    };
   });
 
   indicatorStats = computed<IndicatorStat[]>(() => {

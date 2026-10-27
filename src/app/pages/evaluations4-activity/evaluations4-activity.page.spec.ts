@@ -85,5 +85,18 @@ describe('Evaluations4ActivityPage', () => {
     expect(completezza).toBeDefined();
     expect(completezza?.avgVoto).toBe(6);
     expect(completezza?.percentage).toBe(60);
+
+    const counters = component.gradeCounters();
+    expect(counters.length).toBe(2);
+    expect(counters[0]).toEqual({ voto: 8, count: 1, percentage: 50 });
+    expect(counters[1]).toEqual({ voto: 6, count: 1, percentage: 50 });
+
+    const dist = component.gradeDistribution();
+    expect(dist.high).toBe(1);
+    expect(dist.mid).toBe(1);
+    expect(dist.low).toBe(0);
+    expect(dist.highPct).toBe(50);
+    expect(dist.midPct).toBe(50);
+    expect(dist.lowPct).toBe(0);
   });
 });

@@ -92,6 +92,53 @@
                 <span class="summary-value">{{minGrade() | number:'1.1-2'}} / 10</span>
               </div>
             </div>
+
+            <!-- Distribuzione di fascia (Fasce di voto) -->
+            @if (evaluations().length > 0) {
+              <div class="grade-distribution-section ion-margin-top">
+                <div class="dist-bar">
+                  <div class="dist-segment seg-high" [style.width.%]="gradeDistribution().highPct" title="Buoni/Ottimi (>= 7)"></div>
+                  <div class="dist-segment seg-mid" [style.width.%]="gradeDistribution().midPct" title="Sufficienti (5-7)"></div>
+                  <div class="dist-segment seg-low" [style.width.%]="gradeDistribution().lowPct" title="Insufficienti (< 5)"></div>
+                </div>
+                <div class="dist-labels">
+                  <span class="dist-lbl high"><span class="dot green"></span> {{ gradeDistribution().high }} &ge; 7</span>
+                  <span class="dist-lbl mid"><span class="dot amber"></span> {{ gradeDistribution().mid }} [5 - 7[</span>
+                  <span class="dist-lbl low"><span class="dot red"></span> {{ gradeDistribution().low }} &lt; 5</span>
+                </div>
+              </div>
+            }
+          </ion-card-content>
+        </ion-card>
+
+        <!-- Contatori sui Voti Assegnati -->
+        <ion-card class="stat-card">
+          <ion-card-header>
+            <ion-card-title>Contatori Voti Assegnati</ion-card-title>
+          </ion-card-header>
+          <ion-card-content>
+            @if (gradeCounters().length === 0) {
+              <p class="ion-text-muted">Nessun voto calcolato disponibile.</p>
+            } @else {
+              <div class="grade-counters-grid">
+                @for (item of gradeCounters(); track item.voto) {
+                  <div class="grade-counter-badge" 
+                    [class.grade-high]="item.voto >= 7"
+                    [class.grade-mid]="item.voto >= 5 && item.voto < 7"
+                    [class.grade-low]="item.voto < 5">
+                    <div class="grade-val-box">
+                      <span class="grade-number">{{ item.voto | number:'1.0-2' }}</span>
+                      <span class="grade-max">/10</span>
+                    </div>
+                    <div class="grade-count-box">
+                      <span class="grade-count">{{ item.count }}</span>
+                      <span class="grade-unit">{{ item.count === 1 ? 'studente' : 'studenti' }}</span>
+                      <span class="grade-pct">({{ item.percentage | number:'1.0-0' }}%)</span>
+                    </div>
+                  </div>
+                }
+              </div>
+            }
           </ion-card-content>
         </ion-card>
 

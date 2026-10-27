@@ -48,6 +48,155 @@
   }
 }
 
+.grade-distribution-section {
+  padding-top: 10px;
+
+  .dist-bar {
+    display: flex;
+    height: 10px;
+    border-radius: 5px;
+    overflow: hidden;
+    background: #e2e8f0;
+    margin-bottom: 8px;
+
+    .dist-segment {
+      height: 100%;
+      transition: width 0.3s ease;
+
+      &.seg-high {
+        background-color: #22c55e;
+      }
+      &.seg-mid {
+        background-color: #f59e0b;
+      }
+      &.seg-low {
+        background-color: #ef4444;
+      }
+    }
+  }
+
+  .dist-labels {
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+    font-size: 0.8rem;
+    color: var(--ion-color-medium);
+
+    .dist-lbl {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 500;
+
+      .dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        display: inline-block;
+
+        &.green {
+          background-color: #22c55e;
+        }
+        &.amber {
+          background-color: #f59e0b;
+        }
+        &.red {
+          background-color: #ef4444;
+        }
+      }
+    }
+  }
+}
+
+.grade-counters-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 12px;
+  padding: 6px 0;
+
+  .grade-counter-badge {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 12px 10px;
+    border-radius: 10px;
+    border: 1px solid rgba(0, 0, 0, 0.08);
+    background: var(--ion-card-background, #fff);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
+    transition: transform 0.2s, box-shadow 0.2s;
+
+    &:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.08);
+    }
+
+    &.grade-high {
+      border-color: rgba(34, 197, 94, 0.35);
+      background: rgba(34, 197, 94, 0.06);
+      .grade-number {
+        color: #16a34a;
+      }
+    }
+
+    &.grade-mid {
+      border-color: rgba(245, 158, 11, 0.35);
+      background: rgba(245, 158, 11, 0.06);
+      .grade-number {
+        color: #d97706;
+      }
+    }
+
+    &.grade-low {
+      border-color: rgba(239, 68, 68, 0.35);
+      background: rgba(239, 68, 68, 0.06);
+      .grade-number {
+        color: #dc2626;
+      }
+    }
+
+    .grade-val-box {
+      display: flex;
+      align-items: baseline;
+      gap: 2px;
+      margin-bottom: 4px;
+
+      .grade-number {
+        font-size: 1.4rem;
+        font-weight: 700;
+        line-height: 1;
+      }
+
+      .grade-max {
+        font-size: 0.75rem;
+        color: var(--ion-color-medium);
+      }
+    }
+
+    .grade-count-box {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 0.8rem;
+      color: var(--ion-color-step-600, #666);
+
+      .grade-count {
+        font-weight: 700;
+        color: var(--ion-text-color, #111);
+      }
+
+      .grade-unit {
+        font-size: 0.75rem;
+      }
+
+      .grade-pct {
+        font-size: 0.75rem;
+        color: var(--ion-color-medium);
+      }
+    }
+  }
+}
+
 .indicators-list {
   display: flex;
   flex-direction: column;
