@@ -6,6 +6,38 @@
 
 <ion-content [fullscreen]="true" class="ion-padding">
   <div class="changelog-container">
+    <!-- Version 3.5.1 -->
+    <ion-card>
+      <ion-card-header>
+        <div class="header-status">
+          <ion-badge color="success">v3.5.1</ion-badge>
+          <span class="version-date">27 Ottobre 2026</span>
+        </div>
+        <ion-card-title>Contatori Voti nelle Statistiche Attività</ion-card-title>
+      </ion-card-header>
+      <ion-card-content>
+        <p>Arricchito il pannello delle statistiche analitiche per attività con i contatori dettagliati sui voti assegnati e la distribuzione per fasce di livello.</p>
+
+        <ion-list lines="full">
+          <ion-item>
+            <ion-icon name="bar-chart-outline" slot="start" color="primary"></ion-icon>
+            <ion-label>
+              <h3>Contatori Voti Assegnati</h3>
+              <p>Visualizzazione a griglia dei singoli voti in decimi assegnati agli studenti, con il rispettivo conteggio numerico e la percentuale sul totale dei valutati.</p>
+            </ion-label>
+          </ion-item>
+
+          <ion-item>
+            <ion-icon name="stats-chart-outline" slot="start" color="secondary"></ion-icon>
+            <ion-label>
+              <h3>Barra di Distribuzione per Fasce</h3>
+              <p>Inserita una barra cromatica nel riepilogo generale per visualizzare immediatamente la ripartizione tra voti ottimi/buoni (&ge; 7), sufficienti ([5 - 7[) e insufficienti (&lt; 5).</p>
+            </ion-label>
+          </ion-item>
+        </ion-list>
+      </ion-card-content>
+    </ion-card>
+
     <!-- Version 3.5.0 -->
     <ion-card>
       <ion-card-header>
