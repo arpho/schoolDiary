@@ -99,4 +99,91 @@ describe('Evaluations4ActivityPage', () => {
     expect(dist.midPct).toBe(50);
     expect(dist.lowPct).toBe(0);
   });
+
+  it('should return correct performance grade color, class, and label', () => {
+    // High performance (>= 7)
+    expect(component.getGradeColor(8)).toBe('success');
+    expect(component.getGradeLevelClass(8)).toBe('grade-high');
+    expect(component.getGradePerformanceLabel(8)).toContain('elevato');
+
+    expect(component.getGradeColor(7)).toBe('success');
+    expect(component.getGradeLevelClass(7)).toBe('grade-high');
+
+    // Mid performance (>= 5 && < 7)
+    expect(component.getGradeColor(6.5)).toBe('warning');
+    expect(component.getGradeLevelClass(6.5)).toBe('grade-mid');
+    expect(component.getGradePerformanceLabel(6.5)).toContain('sufficiente');
+
+    expect(component.getGradeColor(5)).toBe('warning');
+    expect(component.getGradeLevelClass(5)).toBe('grade-mid');
+
+    // Low performance (< 5)
+    expect(component.getGradeColor(4.5)).toBe('danger');
+    expect(component.getGradeLevelClass(4.5)).toBe('grade-low');
+    expect(component.getGradePerformanceLabel(4.5)).toContain('insufficiente');
+
+    // Null/undefined/NaN cases
+    expect(component.getGradeColor(null)).toBe('medium');
+    expect(component.getGradeLevelClass(null)).toBe('grade-none');
+    expect(component.getGradePerformanceLabel(null)).toBe('Valutazione non disponibile');
+
+    expect(component.getGradeColor(undefined)).toBe('medium');
+    expect(component.getGradeLevelClass(undefined)).toBe('grade-none');
+
+    expect(component.getGradeColor(NaN)).toBe('medium');
+    expect(component.getGradeLevelClass(NaN)).toBe('grade-none');
+  });
+
+  it('should filter evaluations by student name and grade performance using signals', () => {
+    component.evaluations.set([
+      { studentName: 'Mario Rossi', gradeInDecimal: 8.5 },
+      { studentName: 'Luigi Verdi', gradeInDecimal: 6.0 },
+      { studentName: 'Anna Bianchi', gradeInDecimal: 4.5 },
+      { studentName: 'Giulia Neri', gradeInDecimal: 7.0 }
+    ]);
+
+    // Initial state: no filters active
+    expect(component.isFiltered()).toBeFalse();
+    expect(component.filteredEvaluations().length).toBe(4);
+
+    // Filter by student name (case-insensitive substring)
+    component.searchStudentName.set('mario');
+    expect(component.isFiltered()).toBeTrue();
+    expect(component.filteredEvaluations().length).toBe(1);
+    expect(component.filteredEvaluations()[0].studentName).toBe('Mario Rossi');
+
+    // Filter by partial match
+    component.searchStudentName.set('i');
+    expect(component.filteredEvaluations().length).toBe(4);
+
+    // Clear search
+    component.searchStudentName.set('');
+    expect(component.isFiltered()).toBeFalse();
+
+    // Filter by performance: High (>= 7)
+    component.setGradeFilter('high');
+    expect(component.isFiltered()).toBeTrue();
+    expect(component.filteredEvaluations().length).toBe(2); // Mario (8.5), Giulia (7.0)
+
+    // Filter by performance: Mid (>= 5 and < 7)
+    component.setGradeFilter('mid');
+    expect(component.filteredEvaluations().length).toBe(1); // Luigi (6.0)
+
+    // Filter by performance: Low (< 5)
+    component.setGradeFilter('low');
+    expect(component.filteredEvaluations().length).toBe(1); // Anna (4.5)
+
+    // Combined filter: grade 'high' and name 'giulia'
+    component.setGradeFilter('high');
+    component.searchStudentName.set('giulia');
+    expect(component.filteredEvaluations().length).toBe(1);
+    expect(component.filteredEvaluations()[0].studentName).toBe('Giulia Neri');
+
+    // Reset filters
+    component.resetFilters();
+    expect(component.isFiltered()).toBeFalse();
+    expect(component.searchStudentName()).toBe('');
+    expect(component.gradeFilter()).toBe('all');
+    expect(component.filteredEvaluations().length).toBe(4);
+  });
 });

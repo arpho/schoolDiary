@@ -24,7 +24,8 @@ import {
   IonCardHeader,
   IonCardTitle,
   IonCardContent,
-  IonProgressBar
+  IonProgressBar,
+  IonSearchbar
 } from '@ionic/angular/standalone';
 import { Router } from '@angular/router';
 import { ActivityModel } from '../activities/models/activityModel';
@@ -33,7 +34,7 @@ import { EvaluationService } from '../evaluations/services/evaluation/evaluation
 import { UsersService } from '../../shared/services/users.service';
 import { QueryCondition } from 'src/app/shared/models/queryCondition';
 import { addIcons } from 'ionicons';
-import { eye, link, create, archive, trash, print, close, listOutline, statsChartOutline } from 'ionicons/icons';
+import { eye, link, create, archive, trash, print, close, listOutline, statsChartOutline, searchOutline } from 'ionicons/icons';
 
 export interface IndicatorStat {
   descrizione: string;
@@ -75,6 +76,7 @@ export interface GradeCountItem {
     IonCardTitle,
     IonCardContent,
     IonProgressBar,
+    IonSearchbar,
     CommonModule, 
     FormsModule
   ]
@@ -93,7 +95,33 @@ export class Evaluations4ActivityPage implements OnInit, OnDestroy {
   activity = signal<ActivityModel | null>(null);
   evaluations = signal<any[]>([]);
   selectedSegment = signal<'list' | 'stats'>('list');
+  searchStudentName = signal<string>('');
+  gradeFilter = signal<'all' | 'high' | 'mid' | 'low'>('all');
   private unsubscribe: any;
+
+  isFiltered = computed(() => {
+    return this.searchStudentName().trim().length > 0 || this.gradeFilter() !== 'all';
+  });
+
+  filteredEvaluations = computed(() => {
+    let list = this.evaluations();
+    const query = this.searchStudentName().trim().toLowerCase();
+    const grade = this.gradeFilter();
+
+    if (query) {
+      list = list.filter(e => e.studentName && e.studentName.toLowerCase().includes(query));
+    }
+
+    if (grade === 'high') {
+      list = list.filter(e => typeof e.gradeInDecimal === 'number' && e.gradeInDecimal >= 7);
+    } else if (grade === 'mid') {
+      list = list.filter(e => typeof e.gradeInDecimal === 'number' && e.gradeInDecimal >= 5 && e.gradeInDecimal < 7);
+    } else if (grade === 'low') {
+      list = list.filter(e => typeof e.gradeInDecimal === 'number' && e.gradeInDecimal < 5);
+    }
+
+    return list;
+  });
 
   // Statistiche calcolate
   averageGrade = computed(() => {
@@ -206,7 +234,43 @@ export class Evaluations4ActivityPage implements OnInit, OnDestroy {
   });
 
   constructor() {
-    addIcons({ eye, link, create, archive, trash, print, close, listOutline, statsChartOutline });
+    addIcons({ eye, link, create, archive, trash, print, close, listOutline, statsChartOutline, searchOutline });
+  }
+
+  setGradeFilter(filter: 'all' | 'high' | 'mid' | 'low') {
+    this.gradeFilter.set(filter);
+  }
+
+  resetFilters() {
+    this.searchStudentName.set('');
+    this.gradeFilter.set('all');
+  }
+
+  getGradeColor(gradeInDecimal: number | null | undefined): string {
+    if (gradeInDecimal === null || gradeInDecimal === undefined || isNaN(gradeInDecimal)) {
+      return 'medium';
+    }
+    if (gradeInDecimal >= 7) return 'success';
+    if (gradeInDecimal >= 5) return 'warning';
+    return 'danger';
+  }
+
+  getGradeLevelClass(gradeInDecimal: number | null | undefined): string {
+    if (gradeInDecimal === null || gradeInDecimal === undefined || isNaN(gradeInDecimal)) {
+      return 'grade-none';
+    }
+    if (gradeInDecimal >= 7) return 'grade-high';
+    if (gradeInDecimal >= 5) return 'grade-mid';
+    return 'grade-low';
+  }
+
+  getGradePerformanceLabel(gradeInDecimal: number | null | undefined): string {
+    if (gradeInDecimal === null || gradeInDecimal === undefined || isNaN(gradeInDecimal)) {
+      return 'Valutazione non disponibile';
+    }
+    if (gradeInDecimal >= 7) return 'Rendimento elevato (≥ 7)';
+    if (gradeInDecimal >= 5) return 'Rendimento sufficiente / discreto (5-7)';
+    return 'Rendimento insufficiente (< 5)';
   }
 
   onSegmentChange(event: any) {

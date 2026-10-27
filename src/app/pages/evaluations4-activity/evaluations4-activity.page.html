@@ -9,7 +9,13 @@
     <ion-segment [value]="selectedSegment()" (ionChange)="onSegmentChange($event)" mode="ios">
       <ion-segment-button value="list">
         <ion-icon name="list-outline"></ion-icon>
-        <ion-label>Elenco ({{evaluations().length}})</ion-label>
+        <ion-label>
+          @if (isFiltered()) {
+            Elenco ({{filteredEvaluations().length}}/{{evaluations().length}})
+          } @else {
+            Elenco ({{evaluations().length}})
+          }
+        </ion-label>
       </ion-segment-button>
       <ion-segment-button value="stats">
         <ion-icon name="stats-chart-outline"></ion-icon>
@@ -33,36 +39,94 @@
   } @else {
     <!-- VISTA LISTA -->
     @if (selectedSegment() === 'list') {
-      <ion-list>
-        @for (eval of evaluations(); track eval.key || eval) {
-          <ion-item button (click)="openActionSheet(eval, $event)">
-            <ion-label>
-              <h2>{{eval.studentName}}</h2>
-              <p>Data: {{eval.data | date:'dd/MM/yyyy'}}</p>
-              @if (eval.note) {
-                <p class="ion-text-wrap">Note: {{eval.note}}</p>
-              }
-              @if (eval.enclosedDocuments && eval.enclosedDocuments.length > 0) {
-                <div class="ion-margin-top">
-                  <p><strong>Allegati:</strong></p>
-                  <div class="ion-flex ion-flex-wrap">
-                    @for (doc of eval.enclosedDocuments; track doc) {
-                      <ion-button fill="outline" size="small" [href]="doc.path" target="_blank" class="ion-margin-end" (click)="$event.stopPropagation()">
-                        <ion-icon slot="start" name="link"></ion-icon>
-                        {{doc.name}}
-                      </ion-button>
-                    }
+      <div class="list-filters-container">
+        <!-- Barra di ricerca studente -->
+        <ion-searchbar 
+          [ngModel]="searchStudentName()" 
+          (ngModelChange)="searchStudentName.set($event)"
+          placeholder="Cerca studente..."
+          [debounce]="150"
+          show-clear-button="focus"
+          class="student-searchbar">
+        </ion-searchbar>
+
+        <!-- Chips filtro rendimento / valutazione -->
+        <div class="grade-filter-chips">
+          <button 
+            type="button" 
+            class="filter-chip chip-all" 
+            [class.active]="gradeFilter() === 'all'" 
+            (click)="setGradeFilter('all')">
+            Tutti ({{evaluations().length}})
+          </button>
+          <button 
+            type="button" 
+            class="filter-chip chip-high" 
+            [class.active]="gradeFilter() === 'high'" 
+            (click)="setGradeFilter('high')">
+            <span class="dot green"></span> &ge; 7 ({{gradeDistribution().high}})
+          </button>
+          <button 
+            type="button" 
+            class="filter-chip chip-mid" 
+            [class.active]="gradeFilter() === 'mid'" 
+            (click)="setGradeFilter('mid')">
+            <span class="dot amber"></span> 5-7 ({{gradeDistribution().mid}})
+          </button>
+          <button 
+            type="button" 
+            class="filter-chip chip-low" 
+            [class.active]="gradeFilter() === 'low'" 
+            (click)="setGradeFilter('low')">
+            <span class="dot red"></span> &lt; 5 ({{gradeDistribution().low}})
+          </button>
+        </div>
+      </div>
+
+      @if (filteredEvaluations().length === 0) {
+        <div class="ion-padding ion-text-center empty-container">
+          <ion-icon name="search-outline" style="font-size: 40px; color: var(--ion-color-medium);"></ion-icon>
+          <p>Nessuna valutazione corrisponde ai filtri impostati.</p>
+          <ion-button fill="outline" size="small" (click)="resetFilters()">
+            Reimposta filtri
+          </ion-button>
+        </div>
+      } @else {
+        <ion-list class="evaluations-list">
+          @for (eval of filteredEvaluations(); track eval.key || eval) {
+            <ion-item button (click)="openActionSheet(eval, $event)" class="eval-list-item" [ngClass]="getGradeLevelClass(eval.gradeInDecimal)">
+              <ion-label>
+                <h2>{{eval.studentName}}</h2>
+                <p>Data: {{eval.data | date:'dd/MM/yyyy'}}</p>
+                @if (eval.note) {
+                  <p class="ion-text-wrap">Note: {{eval.note}}</p>
+                }
+                @if (eval.enclosedDocuments && eval.enclosedDocuments.length > 0) {
+                  <div class="ion-margin-top">
+                    <p><strong>Allegati:</strong></p>
+                    <div class="ion-flex ion-flex-wrap">
+                      @for (doc of eval.enclosedDocuments; track doc) {
+                        <ion-button fill="outline" size="small" [href]="doc.path" target="_blank" class="ion-margin-end" (click)="$event.stopPropagation()">
+                          <ion-icon slot="start" name="link"></ion-icon>
+                          {{doc.name}}
+                        </ion-button>
+                      }
+                    </div>
                   </div>
-                </div>
-              }
-            </ion-label>
-            <ion-note slot="end" color="primary" class="ion-text-center">
-              <h3 style="margin-bottom: 0;">{{eval.voto}} / {{eval.votoMax}}</h3>
-              <p style="margin-top: 0;">({{eval.gradeInDecimal | number:'1.1-2'}}/10)</p>
-            </ion-note>
-          </ion-item>
-        }
-      </ion-list>
+                }
+              </ion-label>
+              <ion-note slot="end" 
+                [color]="getGradeColor(eval.gradeInDecimal)" 
+                class="evaluation-grade-badge ion-text-center" 
+                [ngClass]="getGradeLevelClass(eval.gradeInDecimal)"
+                [title]="getGradePerformanceLabel(eval.gradeInDecimal)">
+                <h3 class="grade-voto">{{eval.voto}} / {{eval.votoMax}}</h3>
+                <p class="grade-decimal">({{eval.gradeInDecimal | number:'1.1-2'}}/10)</p>
+              </ion-note>
+            </ion-item>
+          }
+        </ion-list>
+      }
     }
 
     <!-- VISTA STATISTICHE -->

@@ -243,3 +243,256 @@
   margin-top: 40px;
   color: var(--ion-color-medium);
 }
+
+/* ── Barra Filtri Lista ── */
+.list-filters-container {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 8px 16px 4px;
+
+  .student-searchbar {
+    --box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+    --border-radius: 12px;
+    padding: 0 0 10px;
+  }
+
+  .grade-filter-chips {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    overflow-x: auto;
+    padding-bottom: 8px;
+    -webkit-overflow-scrolling: touch;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+
+    .filter-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 14px;
+      border-radius: 20px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid rgba(0, 0, 0, 0.1);
+      background: var(--ion-card-background, #fff);
+      color: var(--ion-color-dark, #334155);
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+      white-space: nowrap;
+      flex-shrink: 0;
+
+      .dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        display: inline-block;
+
+        &.green { background-color: #22c55e; }
+        &.amber { background-color: #f59e0b; }
+        &.red   { background-color: #ef4444; }
+      }
+
+      &:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+      }
+
+      &.active {
+        color: #ffffff;
+        border-color: transparent;
+        box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);
+
+        &.chip-all {
+          background: linear-gradient(135deg, var(--ion-color-primary, #3880ff), #2563eb);
+        }
+
+        &.chip-high {
+          background: linear-gradient(135deg, #22c55e, #16a34a);
+          .dot { background-color: #ffffff; }
+        }
+
+        &.chip-mid {
+          background: linear-gradient(135deg, #f59e0b, #d97706);
+          .dot { background-color: #ffffff; }
+        }
+
+        &.chip-low {
+          background: linear-gradient(135deg, #ef4444, #dc2626);
+          .dot { background-color: #ffffff; }
+        }
+      }
+    }
+  }
+}
+
+/* ── Vista Lista Valutazioni ── */
+.evaluations-list {
+  padding: 8px 0;
+  max-width: 900px;
+  margin: 0 auto;
+  background: transparent;
+}
+
+.eval-list-item {
+  --padding-start: 16px;
+  --padding-end: 16px;
+  --inner-padding-end: 12px;
+  margin: 8px 12px;
+  border-radius: 12px;
+  border-left: 4px solid transparent;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
+  transition: all 0.2s ease;
+
+  &.grade-high {
+    border-left-color: #22c55e;
+  }
+
+  &.grade-mid {
+    border-left-color: #f59e0b;
+  }
+
+  &.grade-low {
+    border-left-color: #ef4444;
+  }
+
+  &.grade-none {
+    border-left-color: var(--ion-color-medium, #94a3b8);
+  }
+
+  &:hover {
+    --background: rgba(var(--ion-color-light-rgb, 244, 245, 248), 0.7);
+    transform: translateX(2px);
+  }
+}
+
+.evaluation-grade-badge {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 92px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  background: var(--ion-card-background, #fff);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+
+  .grade-voto {
+    font-size: 1.05rem;
+    font-weight: 700;
+    line-height: 1.2;
+    margin: 0;
+  }
+
+  .grade-decimal {
+    font-size: 0.76rem;
+    font-weight: 600;
+    margin: 2px 0 0;
+    opacity: 0.9;
+  }
+
+  &.grade-high {
+    border-color: rgba(34, 197, 94, 0.35);
+    background: rgba(34, 197, 94, 0.08);
+    box-shadow: 0 2px 8px rgba(34, 197, 94, 0.12);
+
+    .grade-voto,
+    .grade-decimal {
+      color: #16a34a;
+    }
+  }
+
+  &.grade-mid {
+    border-color: rgba(245, 158, 11, 0.35);
+    background: rgba(245, 158, 11, 0.08);
+    box-shadow: 0 2px 8px rgba(245, 158, 11, 0.12);
+
+    .grade-voto,
+    .grade-decimal {
+      color: #d97706;
+    }
+  }
+
+  &.grade-low {
+    border-color: rgba(239, 68, 68, 0.35);
+    background: rgba(239, 68, 68, 0.08);
+    box-shadow: 0 2px 8px rgba(239, 68, 68, 0.12);
+
+    .grade-voto,
+    .grade-decimal {
+      color: #dc2626;
+    }
+  }
+
+  &.grade-none {
+    border-color: rgba(148, 163, 184, 0.25);
+    background: rgba(148, 163, 184, 0.08);
+
+    .grade-voto,
+    .grade-decimal {
+      color: var(--ion-color-medium, #64748b);
+    }
+  }
+}
+
+:host-context(.ion-palette-dark) {
+  .eval-list-item {
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2);
+
+    &:hover {
+      --background: rgba(255, 255, 255, 0.05);
+    }
+  }
+
+  .evaluation-grade-badge {
+    background: rgba(255, 255, 255, 0.03);
+
+    &.grade-high {
+      background: rgba(34, 197, 94, 0.18);
+      border-color: rgba(34, 197, 94, 0.45);
+
+      .grade-voto,
+      .grade-decimal {
+        color: #4ade80;
+      }
+    }
+
+    &.grade-mid {
+      background: rgba(245, 158, 11, 0.18);
+      border-color: rgba(245, 158, 11, 0.45);
+
+      .grade-voto,
+      .grade-decimal {
+        color: #fbbf24;
+      }
+    }
+
+    &.grade-low {
+      background: rgba(239, 68, 68, 0.18);
+      border-color: rgba(239, 68, 68, 0.45);
+
+      .grade-voto,
+      .grade-decimal {
+        color: #f87171;
+      }
+    }
+  }
+
+  .list-filters-container {
+    .filter-chip {
+      background: rgba(255, 255, 255, 0.05);
+      border-color: rgba(255, 255, 255, 0.15);
+      color: #e2e8f0;
+
+      &:hover {
+        background: rgba(255, 255, 255, 0.1);
+      }
+    }
+  }
+}
+
+
