@@ -2,6 +2,16 @@
 
 Tutte le modifiche di rilievo apportate a questo progetto saranno documentate in questo file.
 
+## [3.5.3] - 2026-10-30
+
+### Aggiunto
+- **Conferme Operazioni DB e Messaggi di Errore Esaustivi**: Completato l'audit delle conferme sulle operazioni CRUD su tutto l'applicativo con notifiche toast uniformi, completata l'eliminazione effettiva di utenti e valutazioni dove mancante e introdotta l'utility `formatDbError` per tradurre in italiano tutti i codici di errore Firestore, Auth e rete.
+
+### Risolto
+- **Permessi Firestore su Note, Attività e Profili**: Corrette le regole di sicurezza `firestore.rules` e i controlli lato client per permettere ai docenti la scrittura e gestione delle note riservate (studenti e classi), delle attività e degli aggiornamenti consentiti sui profili studente, preservando il principio del privilegio minimo.
+- **Durata Predefinita Toast**: Corretto il bug in `ToasterService.presentToast` che chiudeva istantaneamente i toast quando la durata non era specificata esplicitamente.
+- **Avviso Modifiche Non Salvate nelle Valutazioni**: Risolto il falso positivo di `pendingChangesGuard` in `EditEvaluationPage` ed `EvaluationDialogPage` che mostrava l'alert di modifiche non salvate subito dopo l'aggiornamento della valutazione sul DB o in presenza di allegati già esistenti.
+
 ## [3.5.2] - 2026-10-27
 
 ### Aggiunto

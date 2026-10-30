@@ -6,6 +6,46 @@
 
 <ion-content [fullscreen]="true" class="ion-padding">
   <div class="changelog-container">
+    <!-- Version 3.5.3 -->
+    <ion-card>
+      <ion-card-header>
+        <div class="header-status">
+          <ion-badge color="success">v3.5.3</ion-badge>
+          <span class="version-date">30 Ottobre 2026</span>
+        </div>
+        <ion-card-title>Fix Permessi Firestore, Conferme DB &amp; Salvataggio Valutazioni</ion-card-title>
+      </ion-card-header>
+      <ion-card-content>
+        <p>Risolti i problemi di permessi su note e attività, uniformate le notifiche di conferma/errore per tutte le operazioni sul database e corretto l'avviso di modifiche non salvate nelle valutazioni.</p>
+
+        <ion-list lines="full">
+          <ion-item>
+            <ion-icon name="shield-checkmark-outline" slot="start" color="primary"></ion-icon>
+            <ion-label>
+              <h3>Fix Permessi Note, Attività e Profili Studente</h3>
+              <p>Allineate le regole di sicurezza Firestore e le verifiche client per garantire ai docenti la corretta creazione e modifica delle note riservate (studenti e classi), delle attività e dei dati didattici consentiti sui profili studente.</p>
+            </ion-label>
+          </ion-item>
+
+          <ion-item>
+            <ion-icon name="notifications-outline" slot="start" color="secondary"></ion-icon>
+            <ion-label>
+              <h3>Conferme Operazioni DB &amp; Messaggi di Errore Esaustivi</h3>
+              <p>Completate le notifiche toast di esito per tutte le operazioni CRUD (inclusa l'eliminazione effettiva di utenti e valutazioni), corretta la durata predefinita dei toast e introdotta la traduzione dettagliata in italiano degli errori Firestore e Auth.</p>
+            </ion-label>
+          </ion-item>
+
+          <ion-item>
+            <ion-icon name="save-outline" slot="start" color="success"></ion-icon>
+            <ion-label>
+              <h3>Fix Avviso Modifiche Non Salvate nelle Valutazioni</h3>
+              <p>Risolto il bug che mostrava l'alert di modifiche pendenti subito dopo il salvataggio corretto di una valutazione o in presenza di documenti allegati già salvati.</p>
+            </ion-label>
+          </ion-item>
+        </ion-list>
+      </ion-card-content>
+    </ion-card>
+
     <!-- Version 3.5.2 -->
     <ion-card>
       <ion-card-header>
