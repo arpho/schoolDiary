@@ -9,6 +9,7 @@ import { AngularFireAuth } from '@angular/fire/compat/auth';
 import { Router, RouterModule } from '@angular/router';
 import { ToasterService } from 'src/app/shared/services/toaster.service';
 import { LocalLockService } from 'src/app/shared/services/local-lock.service';
+import { formatDbError } from 'src/app/shared/utils/db-error.util';
 
 /**
  * Pagina di login.
@@ -82,31 +83,31 @@ export class LoginPage implements OnInit {
 
     this.afAuth
       .signInWithEmailAndPassword(email, password)
-      .catch((error: { message: any; }) => {
-        console.log(error.message);
-        this.$toaster.presentToast({ message: String(error.message), position: "bottom" });
-        this.error = true;
-        this.errorMessage = error.message;
-        this.cdr.detectChanges();
-      })
       .then((data: any) => {
-        console.log("data", data)
+        console.log("data", data);
         if (data) {
           this.error = false;
           this.errorMessage = '';
 
           console.log("login successfull");
-          
+
           // Set up local lock with the used password
           this.localLockService.setupPassword(password);
-          
+
           // Reindirizza alla dashboard
           this.router.navigate(['/dashboard']);
-
         } else {
           console.log('login failed');
-          this.$toaster.presentToast({ message: 'Login failed', position: "top" });
+          this.$toaster.presentToast({ message: 'Accesso non riuscito: riprova.', duration: 3500, position: "top" }, 'danger');
         }
+      })
+      .catch((error: any) => {
+        const formatted = formatDbError(error, 'Errore di accesso');
+        console.error(error);
+        this.$toaster.presentToast({ message: formatted, duration: 4000, position: "bottom" }, 'danger');
+        this.error = true;
+        this.errorMessage = formatted;
+        this.cdr.detectChanges();
       });
   }
 

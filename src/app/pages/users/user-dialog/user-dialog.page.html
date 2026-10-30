@@ -4,7 +4,7 @@
       <ion-back-button
         text="Indietro"
         class="back-button"
-        defaultHref="/users-list"
+        [defaultHref]="loggedUser().role === $UsersRole.ADMIN ? '/users-list' : '/classes-list'"
         (click)="dismiss()"
         autoHide="true">
       </ion-back-button>

@@ -26,6 +26,7 @@ import { DocumentModel } from '../../classes/models/documentModel';
 import { HasUnsavedChanges } from 'src/app/shared/guards/pending-changes.guard';
 import { ActivatedRoute } from '@angular/router';
 import { ToasterService } from 'src/app/shared/services/toaster.service';
+import { formatDbError } from 'src/app/shared/utils/db-error.util';
 import { GridsService } from 'src/app/shared/services/grids/grids.service';
 import { Grids } from 'src/app/shared/models/grids';
 import { Evaluation } from 'src/app/pages/evaluations/models/evaluation';
@@ -74,11 +75,26 @@ import { ClassiService } from '../../classes/services/classi.service';
 ]
 })
 export class EvaluationDialogPage implements OnInit, HasUnsavedChanges {
+  private initialFormValues = '';
+  private initialEnclosedDocuments = '[]';
+  private initialGridSnapshot = '';
+
+  private markAsSaved() {
+    this.evaluationform().reset(this.evaluationform().value());
+    this.initialFormValues = JSON.stringify(this.evaluationform().value());
+    this.initialEnclosedDocuments = JSON.stringify(this.enclosedDocuments());
+    this.initialGridSnapshot = JSON.stringify(this.grid());
+  }
+
   /**
    * Verifica se ci sono modifiche non salvate nella valutazione.
    */
   hasUnsavedChanges(): boolean {
-    return this.evaluationform().dirty() || this.enclosedDocuments().length > 0;
+    const formChanged = this.evaluationform().dirty() ||
+      JSON.stringify(this.evaluationform().value()) !== this.initialFormValues;
+    const docsChanged = JSON.stringify(this.enclosedDocuments()) !== this.initialEnclosedDocuments;
+    const gridChanged = JSON.stringify(this.grid()) !== this.initialGridSnapshot;
+    return formChanged || docsChanged || gridChanged;
   }
   sortedActivities = computed(() =>
     [...this.activities()].sort((a, b) => {
@@ -132,16 +148,27 @@ export class EvaluationDialogPage implements OnInit, HasUnsavedChanges {
     if (result.data && result.role !== 'cancel') {
       console.log("local activity", activity());
       console.log("dismissed activity", result.data);
-      const createdActivity = result.data instanceof ActivityModel
-        ? result.data
-        : new ActivityModel(result.data);
+      const rawActivity = result.data.activity ?? result.data;
+      const createdActivity = rawActivity instanceof ActivityModel
+        ? rawActivity
+        : new ActivityModel(rawActivity);
       this.activitiesService.addActivity(createdActivity).then((res: any) => {
         console.log("activity added", res);
         this.evaluationform().value.update(v => ({...v,
           activityKey: res.key
         }));
+        this.toaster.presentToast({
+          message: 'Attività creata con successo',
+          duration: 2500,
+          position: 'bottom'
+        }, 'success');
       }).catch((error: any) => {
         console.error("Error adding activity", error);
+        this.toaster.presentToast({
+          message: formatDbError(error, 'Errore durante la creazione dell\'attività'),
+          duration: 4000,
+          position: 'bottom'
+        }, 'danger');
       });
     }
   }
@@ -188,25 +215,27 @@ export class EvaluationDialogPage implements OnInit, HasUnsavedChanges {
         console.log("evaluation serialzed", evaluation.serialize());
 
         if (this.evaluationKey) {
+          evaluation.setKey(this.evaluationKey);
           await this.evaluationService.updateEvaluation(evaluation);
         } else {
           await this.evaluationService.addEvaluation(evaluation);
         }
 
+        this.markAsSaved();
         console.log('Saving evaluation:', evaluationData);
         this.toaster.presentToast({
           message: 'Valutazione salvata con successo',
           duration: 3000,
           position: 'bottom'
-        });
+        }, 'success');
         this.modalCtrl.dismiss();
       } catch (error) {
         console.error('Error saving evaluation:', error);
         this.toaster.presentToast({
-          message: 'Errore nel salvataggio della valutazione',
-          duration: 3000,
+          message: formatDbError(error, 'Errore nel salvataggio della valutazione'),
+          duration: 4000,
           position: 'bottom'
-        });
+        }, 'danger');
       }
     }
   }
@@ -250,6 +279,7 @@ export class EvaluationDialogPage implements OnInit, HasUnsavedChanges {
   ) {
     console.log("EvaluationDialogPage constructor");
     addIcons({ add, trash, link, close, print });
+    this.markAsSaved();
     
     // Watch for activityKey changes
     effect(() => {
@@ -273,7 +303,7 @@ export class EvaluationDialogPage implements OnInit, HasUnsavedChanges {
     // Initialize form controls with URL parameters
     this.classKey = this.route.snapshot.queryParams['classKey'] || this.route.snapshot.paramMap.get('classKey') || '';
     this.studentKey = this.route.snapshot.queryParams['studentKey'] || '';
-    this.evaluationKey = this.evaluationSignal().key || this.route.snapshot.queryParams['evaluationKey'] || '';
+    this.evaluationKey = this.evaluationSignal().key || this.route.snapshot.paramMap.get('evaluationKey') || this.route.snapshot.queryParams['evaluationKey'] || '';
     console.log("classKey", this.classKey);
     console.log("studentKey", this.studentKey);
     console.log("evaluationKey", this.evaluationKey);
@@ -309,11 +339,12 @@ export class EvaluationDialogPage implements OnInit, HasUnsavedChanges {
         classKey: this.evaluationSignal().classKey,
         studentKey: this.evaluationSignal().studentKey
       }));
-      this.enclosedDocuments.set(this.evaluationSignal().enclosedDocuments || []);
+      this.enclosedDocuments.set((this.evaluationSignal().enclosedDocuments || []).map(doc => new DocumentModel(doc)));
       this.grid.set(this.evaluationSignal().grid);
     } else {
       this.title.set("Nuova valutazione");
     }
+    this.markAsSaved();
 
     this.gridsService.getGridsOnRealtime((grids: Grids[]) => {
       this.griglie.set(grids);
@@ -322,16 +353,21 @@ export class EvaluationDialogPage implements OnInit, HasUnsavedChanges {
     if (this.evaluationKey) {
       this.title.set("rivedi valutazione");
       this.evaluationService.fetchEvaluation(this.evaluationKey).then((evaluation: Evaluation) => {
+        if (!evaluation) return;
         this.valutazione = evaluation;
         this.evaluationform().value.update(v => ({...v,
           description: evaluation.description,
           note: evaluation.note,
           data: evaluation.data,
-          grid: evaluation.grid.key,
+          grid: evaluation.grid?.key || '',
           classKey: evaluation.classKey,
           studentKey: evaluation.studentKey
         }));
-        this.enclosedDocuments.set(evaluation.enclosedDocuments || []);
+        this.enclosedDocuments.set((evaluation.enclosedDocuments || []).map(doc => new DocumentModel(doc)));
+        if (evaluation.grid) {
+          this.grid.set(evaluation.grid);
+        }
+        this.markAsSaved();
       });
     } else {
       this.title.set("Nuova valutazione");

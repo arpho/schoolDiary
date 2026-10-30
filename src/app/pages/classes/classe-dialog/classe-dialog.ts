@@ -44,6 +44,7 @@ import { ClasseModel } from '../models/classModel';
 import { DocumentModel } from '../models/documentModel';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ToasterService } from 'src/app/shared/services/toaster.service';
+import { formatDbError } from 'src/app/shared/utils/db-error.util';
 import { ListStudent4classComponent } from '../components/list-student4class/list-student4class.component';
 import { Evaluation } from 'src/app/pages/evaluations/models/evaluation';
 import { ReservedNotes4ClassesComponent } from '../components/reserved-notes4classes/reserved-notes4classes.component';
@@ -230,7 +231,11 @@ export class ClasseDialogPage implements OnInit, HasUnsavedChanges {
 
           } catch (error) {
             console.error('Error fetching class:', error);
-            this.toaster.presentToast({ message: "Errore durante il caricamento della classe", duration: 2000, position: "bottom" });
+            this.toaster.presentToast({
+              message: formatDbError(error, "Errore durante il caricamento della classe"),
+              duration: 4000,
+              position: "bottom"
+            }, 'danger');
           }
         })();
       }
@@ -318,11 +323,18 @@ export class ClasseDialogPage implements OnInit, HasUnsavedChanges {
         ? "Classe aggiornata con successo"
         : "Classe aggiunta con successo";
 
-      this.toaster.presentToast({ message: toastMessage, duration: 2000, position: "bottom" });
+      this.toaster.presentToast({ message: toastMessage, duration: 2500, position: "bottom" }, 'success');
 
     } catch (error) {
       console.error('Error saving class:', error);
-      this.toaster.presentToast({ message: "Errore durante l'aggiornamento della classe", duration: 2000, position: "bottom" });
+      const errContext = this.classkey()
+        ? "Errore durante l'aggiornamento della classe"
+        : "Errore durante la creazione della classe";
+      this.toaster.presentToast({
+        message: formatDbError(error, errContext),
+        duration: 4000,
+        position: "bottom"
+      }, 'danger');
     }
   }
 

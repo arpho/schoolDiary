@@ -1,6 +1,6 @@
 import { Injectable, OnInit, inject, signal } from '@angular/core';
 import { Observable, Observer } from 'rxjs';
-import { collection, doc, Firestore, setDoc, where, query, getDocs, addDoc, getDoc, onSnapshot } from '@angular/fire/firestore';
+import { collection, doc, Firestore, setDoc, where, query, getDocs, addDoc, getDoc, onSnapshot, deleteDoc } from '@angular/fire/firestore';
 import {
   Auth,
   authState,
@@ -28,9 +28,13 @@ import { UsersRole } from '../models/usersRole';
 interface ClaimsResponse {
   message?: string;
   data?: {
-    result: 'ok' | 'error';
-    userKey: string;
-    claims: object;
+    result: 'ok' | 'error' | string;
+    userKey?: string;
+    claims?: object;
+    data?: {
+      userKey: string;
+      claims: object;
+    };
   };
 }
 
@@ -70,6 +74,7 @@ export class UsersService implements OnInit {
   private onSnapshotFn = onSnapshot;
   private getDocFn = getDoc;
   private setDocFn = setDoc;
+  private deleteDocFn = deleteDoc;
   private docFn = doc;
 
   // Store Auth functions to avoid injection context warnings
@@ -299,6 +304,25 @@ export class UsersService implements OnInit {
   }
 
   /**
+   * Elimina il profilo di un utente da Firestore.
+   * @param userKey Chiave univoca dell'utente da eliminare.
+   */
+  async deleteUser(userKey: string): Promise<void> {
+    if (!userKey) {
+      throw new Error('ID utente mancante');
+    }
+    try {
+      const userRef = this.docFn(this.firestore, 'userProfiles', userKey);
+      await this.deleteDocFn(userRef);
+      this.usersCache.delete(userKey);
+      this.usersOnCache.update(users => users.filter(u => u.key !== userKey));
+    } catch (error) {
+      console.error('Errore durante l\'eliminazione dell\'utente:', error);
+      throw error;
+    }
+  }
+
+  /**
    * Sottoscrizione realtime a tutti gli utenti che soddisfano le condizioni.
    * @param cb Callback con la lista degli utenti.
    * @param queryConditions Condizioni AND.
@@ -344,13 +368,19 @@ export class UsersService implements OnInit {
     });
   }
 
-  getCustomClaims4LoggedUser(): Promise<any> {
-    return new Promise((resolve) => {
+  async getCustomClaims4LoggedUser(): Promise<any> {
+    try {
       const auth = this.getAuthFn();
-      auth.currentUser?.getIdTokenResult(true).then((tokenResult) => {
-        resolve(tokenResult.claims);
-      });
-    });
+      const currentUser = auth?.currentUser || this.auth?.currentUser;
+      if (!currentUser) {
+        return null;
+      }
+      const tokenResult = await currentUser.getIdTokenResult(true);
+      return tokenResult.claims;
+    } catch (error) {
+      console.error('Errore nel recupero dei custom claims:', error);
+      return null;
+    }
   }
 
   /**
@@ -395,7 +425,8 @@ export class UsersService implements OnInit {
       const result = await setCustomClaims({ userKey, claims }) as ClaimsResponse;
       console.log('Claims response:', result);
 
-      if (result.data?.result !== 'ok') {
+      const status = result.data?.result;
+      if (status !== 'ok' && status !== 'Custom claims aggiornati con successo') {
         console.error('Claims failed:', result);
         throw new Error('Failed to set custom claims: ' + (result.message || 'Unknown error'));
       }
@@ -560,6 +591,7 @@ export class UsersService implements OnInit {
     try {
       const collectionRef = this.collectionFn(this.firestore, this.collectionName);
       const q = this.queryFn(collectionRef, 
+        this.whereFn('role', '==', UsersRole.TEACHER),
         this.whereFn('classes', 'array-contains', classKey)
       );
       

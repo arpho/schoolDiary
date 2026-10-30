@@ -9,6 +9,7 @@ import { add, trash, save } from 'ionicons/icons';
 import { UsersService } from 'src/app/shared/services/users.service';
 import { SchoolTimeSlot, UserModel } from 'src/app/shared/models/userModel';
 import { ToasterService } from 'src/app/shared/services/toaster.service';
+import { formatDbError } from 'src/app/shared/utils/db-error.util';
 
 @Component({
   selector: 'app-time-slots-manager',
@@ -90,10 +91,14 @@ export class TimeSlotsManagerComponent implements OnInit {
     try {
       await this.usersService.updateUser(this.currentUser.key, this.currentUser);
       this.hasChanges.set(false);
-      this.toaster.presentToast({ message: 'Scansione oraria salvata con successo', duration: 2000, position: 'bottom' });
+      this.toaster.presentToast({ message: 'Scansione oraria salvata con successo', duration: 2500, position: 'bottom' }, 'success');
     } catch (e) {
       console.error(e);
-      this.toaster.presentToast({ message: 'Errore durante il salvataggio', duration: 2000, position: 'bottom' });
+      this.toaster.presentToast({
+        message: formatDbError(e, 'Errore durante il salvataggio della scansione oraria'),
+        duration: 4000,
+        position: 'bottom'
+      }, 'danger');
     }
   }
 }

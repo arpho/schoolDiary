@@ -39,6 +39,8 @@ import { UsersService } from '../../../shared/services/users.service';
 import { ClasseModel } from '../../classes/models/classModel';
 import { UserModel } from '../../../shared/models/userModel';
 import { UsersRole } from '../../../shared/models/usersRole';
+import { ToasterService } from '../../../shared/services/toaster.service';
+import { formatDbError } from '../../../shared/utils/db-error.util';
 import {
   personOutline,
   warning,
@@ -106,6 +108,7 @@ export class ActivityDetailComponent implements OnInit {
   private usersService = inject(UsersService);
   private fb = inject(FormBuilder);
   private cdr = inject(ChangeDetectorRef);
+  private toaster = inject(ToasterService);
 
   activityForm!: FormGroup;
 
@@ -113,6 +116,7 @@ export class ActivityDetailComponent implements OnInit {
   classe = signal<ClasseModel | null>(null);
   teacher = signal<UserModel | null>(null);
   canEdit = signal<boolean>(false);
+  private userRole?: UsersRole;
   isLoading = true;
   error: string | null = null;
   isEditMode = false;
@@ -147,13 +151,16 @@ export class ActivityDetailComponent implements OnInit {
     }
 
     try {
-      const claims = await this.usersService.getCustomClaims4LoggedUser();
-      const role = claims?.role;
-      this.canEdit.set(role === UsersRole.ADMIN || role === UsersRole.TEACHER);
+      const [claims, loggedUser, activity] = await Promise.all([
+        this.usersService.getCustomClaims4LoggedUser ? this.usersService.getCustomClaims4LoggedUser() : Promise.resolve(null),
+        this.usersService.getLoggedUser ? this.usersService.getLoggedUser() : Promise.resolve(null),
+        this.activitiesService.getActivity(activityKey)
+      ]);
+      const role = (claims?.role ?? loggedUser?.role) as UsersRole | undefined;
+      this.userRole = role;
 
-      const activity = await this.activitiesService.getActivity(activityKey);
       if (activity) {
-        this.activity = activity
+        this.activity = activity;
       }
       if (!activity) {
         this.error = 'Attività non trovata';
@@ -161,6 +168,13 @@ export class ActivityDetailComponent implements OnInit {
         this.cdr.markForCheck();
         return;
       }
+
+      const loggedUserKey = loggedUser?.key;
+      const isTeacherOwner = !activity.teacherKey || (!!loggedUserKey && activity.teacherKey === loggedUserKey);
+      this.canEdit.set(
+        role === UsersRole.ADMIN ||
+        (role === UsersRole.TEACHER && isTeacherOwner)
+      );
 
       // Initialize form with activity data
       this.initializeForm();
@@ -286,6 +300,7 @@ export class ActivityDetailComponent implements OnInit {
     }
 
     this.isLoading = true;
+    this.error = null;
     this.cdr.markForCheck();
 
     try {
@@ -304,12 +319,21 @@ export class ActivityDetailComponent implements OnInit {
       this.isEditMode = false;
       this.classKeyControl?.disable();
 
-      // Show success message or navigate
-      // You might want to add a toast notification here
+      await this.toaster.presentToast({
+        message: 'Attività aggiornata con successo',
+        duration: 2500,
+        position: 'bottom'
+      }, 'success');
 
     } catch (error) {
       console.error('Errore durante il salvataggio:', error);
-      this.error = 'Si è verificato un errore durante il salvataggio';
+      const errorMessage = formatDbError(error, 'Errore durante il salvataggio dell\'attività');
+      this.error = errorMessage;
+      await this.toaster.presentToast({
+        message: errorMessage,
+        duration: 4000,
+        position: 'bottom'
+      }, 'danger');
     } finally {
       this.isLoading = false;
       this.cdr.markForCheck();
@@ -323,6 +347,10 @@ export class ActivityDetailComponent implements OnInit {
   }
 
   goBack() {
+    if (this.userRole === UsersRole.STUDENT) {
+      this.router.navigate(['/dashboard']);
+      return;
+    }
     this.router.navigate(['/activities-list']);
   }
 

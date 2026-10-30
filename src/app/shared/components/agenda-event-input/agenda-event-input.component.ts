@@ -37,6 +37,8 @@ import { UserModel } from '../../models/userModel';
 import { QueryCondition } from '../../models/queryCondition';
 import { SubjectModel } from '../../../pages/subjects-list/models/subjectModel';
 import { SubjectService } from '../../../pages/subjects-list/services/subjects/subject.service';
+import { ToasterService } from '../../services/toaster.service';
+import { formatDbError } from '../../utils/db-error.util';
 
 /**
  * Componente (Modale) per l'inserimento e la modifica di eventi agenda.
@@ -418,6 +420,7 @@ export class AgendaEventInputComponent {
   private usersService = inject(UsersService);
   private subjectService = inject(SubjectService);
   private cdr = inject(ChangeDetectorRef);
+  private toaster = inject(ToasterService);
 
   loggedUser: UserModel | null = null;
   subjects: SubjectModel[] = [];
@@ -802,12 +805,27 @@ export class AgendaEventInputComponent {
     try {
       if (this.event && this.event.key) {
         await this.agendaService.updateEvent(eventData);
+        await this.toaster.presentToast({
+          message: 'Evento aggiornato con successo',
+          duration: 2500,
+          position: 'top'
+        }, 'success');
       } else {
         await this.agendaService.addEvent(eventData);
+        await this.toaster.presentToast({
+          message: 'Evento creato con successo',
+          duration: 2500,
+          position: 'top'
+        }, 'success');
       }
       this.modalCtrl.dismiss(eventData, 'confirm');
     } catch (error) {
       console.error('Errore durante il salvataggio dell\'evento', error);
+      await this.toaster.presentToast({
+        message: formatDbError(error, 'Errore durante il salvataggio dell\'evento'),
+        duration: 4000,
+        position: 'top'
+      }, 'danger');
     }
   }
 }

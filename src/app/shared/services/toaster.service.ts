@@ -14,8 +14,8 @@ export class ToasterService {
    * @param data Oggetto di configurazione del toast (messaggio, durata, posizione).
    * @param color Colore del toast (es. 'success', 'danger', 'warning').
    */
-  showToast(data: { message?: string, duration?: number, position: "bottom" | "top" | "middle" }, color?: string) {
-    this.presentToast(data, color);
+  showToast(data: { message?: string, duration?: number, position?: "bottom" | "top" | "middle" }, color?: string) {
+    return this.presentToast(data, color);
   }
   private toastCtrl = inject(ToastController);
 
@@ -26,17 +26,17 @@ export class ToasterService {
    * @param color Colore opzionale.
    */
   async presentToast(data: { message?: string, duration?: number, position?: "bottom" | "top" | "middle" }, color?: string) {
+    const duration = data.duration ?? (color === 'danger' ? 4000 : 2500);
+    const position = data.position ?? 'bottom';
     const toast = await this.toastCtrl.create({
       message: data.message,
-      duration: data.duration,
-      position: data.position,
+      duration,
+      position,
       color: color
     });
-    toast.present();
-    // Gestione manuale della dismiss se necessario, anche se duration lo fa automaticamente?
-    // Il codice originale forza dismiss dopo duration.
+    await toast.present();
     setTimeout(() => {
-      toast.dismiss();
-    }, data.duration);
+      toast?.dismiss?.();
+    }, duration);
   }
 }

@@ -129,7 +129,10 @@ export class DashboardStudentComponent implements OnInit, OnDestroy {
       (users) => {
         this.teachersList.set(users);
       },
-      [new QueryCondition('classes', 'array-contains', classKey)]
+      [
+        new QueryCondition('role', '==', UsersRole.TEACHER),
+        new QueryCondition('classes', 'array-contains', classKey)
+      ]
     );
   }
 

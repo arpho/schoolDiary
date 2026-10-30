@@ -6,6 +6,7 @@ import { EvaluationService } from 'src/app/pages/evaluations/services/evaluation
 import { AgendaService } from 'src/app/shared/services/agenda.service';
 import { SubjectService } from 'src/app/pages/subjects-list/services/subjects/subject.service';
 import { GroupsService } from 'src/app/pages/classes/services/groups/groups.service';
+import { UsersRole } from 'src/app/shared/models/usersRole';
 import { of } from 'rxjs';
 import { IonicModule } from '@ionic/angular';
 
@@ -59,5 +60,17 @@ describe('DashboardStudentComponent', () => {
 
   it('should create', () => {
     expect(component).toBeTruthy();
+  });
+
+  it('should filter userProfiles by TEACHER role and classKey in loadTeachers', () => {
+    mockUsersService.getUsersOnRealTime.calls.reset();
+    component.loadTeachers('class1');
+    expect(mockUsersService.getUsersOnRealTime).toHaveBeenCalledTimes(1);
+    const conditions = mockUsersService.getUsersOnRealTime.calls.mostRecent().args[1];
+    expect(conditions.length).toBe(2);
+    expect(conditions[0].field).toBe('role');
+    expect(conditions[0].value).toBe(UsersRole.TEACHER);
+    expect(conditions[1].field).toBe('classes');
+    expect(conditions[1].value).toBe('class1');
   });
 });

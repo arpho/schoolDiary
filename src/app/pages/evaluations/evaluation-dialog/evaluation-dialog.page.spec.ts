@@ -9,6 +9,8 @@ import { EvaluationService } from '../services/evaluation/evaluation.service';
 import { ClassiService } from '../../classes/services/classi.service';
 import { ModalController, IonicModule } from '@ionic/angular';
 import { AlertController } from '@ionic/angular/standalone';
+import { Evaluation } from 'src/app/pages/evaluations/models/evaluation';
+import { DocumentModel } from '../../classes/models/documentModel';
 import { of } from 'rxjs';
 
 describe('EvaluationDialogPage', () => {
@@ -53,5 +55,40 @@ describe('EvaluationDialogPage', () => {
 
   it('should create', () => {
     expect(component).toBeTruthy();
+  });
+
+  it('should not report unsaved changes after loading an evaluation with enclosedDocuments and should reset state on save', async () => {
+    const existingEval = new Evaluation({
+      description: 'Orale storia',
+      note: 'Ottimo',
+      data: '2026-10-30T10:00:00.000Z',
+      classKey: 'cls-1',
+      studentKey: 'stu-1',
+      enclosedDocuments: [new DocumentModel({ descrizione: 'Mappa', path: 'https://example.com/mappa.pdf' })]
+    }).setKey('eval-dialog-1');
+
+    fixture.componentRef.setInput('evaluation', existingEval);
+    evaluationSpy.fetchEvaluation.and.returnValue(Promise.resolve(existingEval));
+    await component.ngOnInit();
+
+    expect(component.enclosedDocuments().length).toBe(1);
+    expect(component.hasUnsavedChanges()).toBeFalse();
+
+    component.evaluationform.description().markAsDirty();
+    component.evaluationform().value.update(v => ({ ...v, description: 'Orale storia aggiornato' }));
+    expect(component.hasUnsavedChanges()).toBeTrue();
+
+    evaluationSpy.updateEvaluation.and.returnValue(Promise.resolve());
+    let unsavedAtDismiss: boolean | undefined;
+    modalSpy.dismiss.and.callFake(() => {
+      unsavedAtDismiss = component.hasUnsavedChanges();
+      return Promise.resolve(true);
+    });
+
+    await component.saveEvaluation();
+
+    expect(evaluationSpy.updateEvaluation).toHaveBeenCalled();
+    expect(unsavedAtDismiss).toBeFalse();
+    expect(component.hasUnsavedChanges()).toBeFalse();
   });
 });

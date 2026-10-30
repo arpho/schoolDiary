@@ -11,6 +11,7 @@ import { ClasseModel } from '../../models/classModel';
 import { UserModel } from 'src/app/shared/models/userModel';
 import { UsersService } from 'src/app/shared/services/users.service';
 import { ToasterService } from '../../../../shared/services/toaster.service';
+import { formatDbError } from '../../../../shared/utils/db-error.util';
 import { GroupEditModalComponent } from './group-edit-modal/group-edit-modal.component';
 import { SubjectModel } from 'src/app/pages/subjects-list/models/subjectModel';
 
@@ -83,17 +84,17 @@ export class GroupsManagerComponent implements OnInit {
 
       try {
         await this.service.updateGroup(group);
-        this.toast.showToast({ message: "Gruppo modificato con successo", duration: 2000, position: "bottom" });
+        this.toast.showToast({ message: "Gruppo modificato con successo", duration: 2500, position: "bottom" }, 'success');
       } catch (error) {
-        this.toast.showToast({ message: "Errore durante la modifica del gruppo", duration: 2000, position: "bottom" });
+        this.toast.showToast({ message: formatDbError(error, "Errore durante la modifica del gruppo"), duration: 4000, position: "bottom" }, 'danger');
         console.error("Errore durante la modifica del gruppo", error);
       }
     } else if (role === 'delete') {
       try {
         await this.service.deleteGroup(group.key);
-        this.toast.showToast({ message: "Gruppo eliminato con successo", duration: 2000, position: "bottom" });
+        this.toast.showToast({ message: "Gruppo eliminato con successo", duration: 2500, position: "bottom" }, 'success');
       } catch (error) {
-        this.toast.showToast({ message: "Errore durante l'eliminazione del gruppo", duration: 2000, position: "bottom" });
+        this.toast.showToast({ message: formatDbError(error, "Errore durante l'eliminazione del gruppo"), duration: 4000, position: "bottom" }, 'danger');
         console.error("Errore durante l'eliminazione del gruppo", error);
       }
     }
@@ -124,17 +125,17 @@ export class GroupsManagerComponent implements OnInit {
 
       try {
         await this.service.updateGroup(group);
-        this.toast.showToast({ message: "Impostazioni gruppo aggiornate", duration: 2000, position: "bottom" });
+        this.toast.showToast({ message: "Impostazioni gruppo aggiornate", duration: 2500, position: "bottom" }, 'success');
       } catch (error) {
-        this.toast.showToast({ message: "Errore durante l'aggiornamento", duration: 2000, position: "bottom" });
+        this.toast.showToast({ message: formatDbError(error, "Errore durante l'aggiornamento del gruppo"), duration: 4000, position: "bottom" }, 'danger');
         console.error("Errore durante l'aggiornamento del gruppo", error);
       }
     } else if (role === 'delete') {
       try {
         await this.service.deleteGroup(group.key);
-        this.toast.showToast({ message: "Gruppo eliminato con successo", duration: 2000, position: "bottom" });
+        this.toast.showToast({ message: "Gruppo eliminato con successo", duration: 2500, position: "bottom" }, 'success');
       } catch (error) {
-        this.toast.showToast({ message: "Errore durante l'eliminazione del gruppo", duration: 2000, position: "bottom" });
+        this.toast.showToast({ message: formatDbError(error, "Errore durante l'eliminazione del gruppo"), duration: 4000, position: "bottom" }, 'danger');
         console.error("Errore durante l'eliminazione del gruppo", error);
       }
     }
@@ -183,9 +184,9 @@ export class GroupsManagerComponent implements OnInit {
       try {
         const groupKey = await this.service.createGroup(group);
         group.setKey(groupKey);
-        this.toast.showToast({ message: "Gruppo aggiunto con successo", duration: 2000, position: "bottom" });
+        this.toast.showToast({ message: "Gruppo aggiunto con successo", duration: 2500, position: "bottom" }, 'success');
       } catch (error) {
-        this.toast.showToast({ message: "Errore durante l'aggiunta del gruppo", duration: 2000, position: "bottom" });
+        this.toast.showToast({ message: formatDbError(error, "Errore durante l'aggiunta del gruppo"), duration: 4000, position: "bottom" }, 'danger');
         console.error("Errore durante la creazione del gruppo", error);
       }
     }
@@ -290,28 +291,46 @@ export class GroupsManagerComponent implements OnInit {
 
 
 
+    const handleDropError = (error: unknown) => {
+      console.error("Errore durante l'aggiornamento del gruppo", error);
+      this.toast.showToast({
+        message: formatDbError(error, "Errore durante l'aggiornamento del gruppo"),
+        duration: 4000,
+        position: "top"
+      }, 'danger');
+    };
+
     try {
       if (originGroup && destinationGroup) {
         this.service.UpdateOriginAndDestinationGroups(originGroup, destinationGroup)
-        this.toast.showToast({ message: `Studente ${event.item.data.lastName} ${event.item.data.firstName} aggiunto con successo al gruppo ${destinationGroup.nome}`, duration: 2000, position: "top" });
+          .then(() => {
+            this.toast.showToast({
+              message: `Studente ${event.item.data.lastName} ${event.item.data.firstName} aggiunto con successo al gruppo ${destinationGroup.nome}`,
+              duration: 2500,
+              position: "top"
+            }, 'success');
+          })
+          .catch(handleDropError);
       }
       else if (originGroup && !destinationGroup) {
-        this.service.updateGroup(originGroup).then(() => {
-          this.toast.showToast({ message: "Studente rimosso con successo dal gruppo", duration: 2000, position: "top" });
-          console.log("studente rimosso", originGroup, originGroup.serialize());
-        })
+        this.service.updateGroup(originGroup)
+          .then(() => {
+            this.toast.showToast({ message: "Studente rimosso con successo dal gruppo", duration: 2500, position: "top" }, 'success');
+            console.log("studente rimosso", originGroup, originGroup.serialize());
+          })
+          .catch(handleDropError);
       }
       if (!originGroup && destinationGroup) {
-        this.service.updateGroup(destinationGroup).then(() => {
-          this.toast.showToast({ message: "Studente aggiunto con successo al gruppo", duration: 2000, position: "top" });
-          console.log("studente aggiunto", destinationGroup, destinationGroup.serialize());
-        })
+        this.service.updateGroup(destinationGroup)
+          .then(() => {
+            this.toast.showToast({ message: "Studente aggiunto con successo al gruppo", duration: 2500, position: "top" }, 'success');
+            console.log("studente aggiunto", destinationGroup, destinationGroup.serialize());
+          })
+          .catch(handleDropError);
       }
     }
     catch (error) {
-      console.log("errore durante l'aggiornamento del gruppo", error)
-      this.toast.showToast({ message: "Errore durante l'aggiornamento del gruppo", duration: 2000, position: "top" });
-      console.error("Errore durante l'aggiornamento del gruppo", error);
+      handleDropError(error);
     }
 
   }

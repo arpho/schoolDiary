@@ -1,6 +1,6 @@
 import {
   Component, input, output, signal, ViewChild, ElementRef,
-  ChangeDetectionStrategy
+  ChangeDetectionStrategy, inject
 } from '@angular/core';
 
 import { ImageCropperComponent, ImageCroppedEvent, LoadedImage } from 'ngx-image-cropper';
@@ -9,6 +9,8 @@ import { IonButton, IonIcon, IonSpinner, IonModal, IonContent, IonHeader,
 import { addIcons } from 'ionicons';
 import { cameraOutline, closeOutline, checkmarkOutline, trashOutline } from 'ionicons/icons';
 import { StudentPhotoService } from '../../services/student-photo.service';
+import { ToasterService } from 'src/app/shared/services/toaster.service';
+import { formatDbError } from 'src/app/shared/utils/db-error.util';
 
 /**
  * Componente avatar studente.
@@ -54,6 +56,7 @@ export class StudentAvatarComponent {
   croppedBlob = signal<Blob | null>(null);
   cropperOpen = signal(false);
   uploading = signal(false);
+  private toaster = inject(ToasterService);
 
   constructor(private photoService: StudentPhotoService) {
     addIcons({
@@ -117,8 +120,18 @@ export class StudentAvatarComponent {
       const url = await this.photoService.uploadPhoto(key, blob);
       this.photoChanged.emit(url);
       this.closeCropper();
+      await this.toaster.presentToast({
+        message: 'Foto caricata con successo',
+        duration: 2000,
+        position: 'bottom'
+      }, 'success');
     } catch (e) {
       console.error('Errore upload foto:', e);
+      await this.toaster.presentToast({
+        message: formatDbError(e, 'Errore durante il caricamento della foto profilo'),
+        duration: 4000,
+        position: 'bottom'
+      }, 'danger');
     } finally {
       this.uploading.set(false);
     }

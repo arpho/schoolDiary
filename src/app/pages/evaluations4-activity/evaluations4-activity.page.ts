@@ -33,6 +33,7 @@ import { ActivitiesService } from '../activities/services/activities.service';
 import { EvaluationService } from '../evaluations/services/evaluation/evaluation.service';
 import { UsersService } from '../../shared/services/users.service';
 import { QueryCondition } from 'src/app/shared/models/queryCondition';
+import { formatDbError } from 'src/app/shared/utils/db-error.util';
 import { addIcons } from 'ionicons';
 import { eye, link, create, archive, trash, print, close, listOutline, statsChartOutline, searchOutline } from 'ionicons/icons';
 
@@ -411,7 +412,7 @@ export class Evaluations4ActivityPage implements OnInit, OnDestroy {
       this.showToast('Valutazione eliminata con successo');
     } catch (error) {
       console.error('Errore durante l\'eliminazione della valutazione:', error);
-      this.showToast('Si è verificato un errore durante l\'eliminazione', 'danger');
+      this.showToast(formatDbError(error, 'Errore durante l\'eliminazione della valutazione'), 'danger');
     }
   }
 
@@ -422,7 +423,7 @@ export class Evaluations4ActivityPage implements OnInit, OnDestroy {
   private async showToast(message: string, color: string = 'success') {
     const toast = await this.toastCtrl.create({
       message: message,
-      duration: 3000,
+      duration: color === 'danger' ? 4000 : 3000,
       color: color,
       position: 'bottom'
     });

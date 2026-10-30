@@ -22,10 +22,13 @@ export const roleGuard: CanActivateFn = async (route, state) => {
     return true; // Se non specificato, permettiamo l'accesso (comportamento di default)
   }
 
-  // Recuperiamo i claims dell'utente loggato
-  // getCustomClaims4LoggedUser restituisce un oggetto che contiene la proprietà 'role'
+  // Recuperiamo i claims dell'utente loggato (con fallback sul profilo Firestore se i custom claims non sono ancora aggiornati)
   const claims = await usersService.getCustomClaims4LoggedUser();
-  const userRole = claims?.role;
+  let userRole = claims?.role as UsersRole | undefined;
+  if (userRole === undefined || userRole === null) {
+    const loggedUser = await usersService.getLoggedUser();
+    userRole = loggedUser?.role;
+  }
 
   if (userRole && allowedRoles.includes(userRole)) {
     return true;

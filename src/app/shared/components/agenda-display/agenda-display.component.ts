@@ -36,6 +36,8 @@ import { AgendaService } from '../../services/agenda.service';
 import { AgendaEventInputComponent } from '../agenda-event-input/agenda-event-input.component';
 import { ClassiService } from 'src/app/pages/classes/services/classi.service';
 import { ClasseModel } from 'src/app/pages/classes/models/classModel';
+import { ToasterService } from '../../services/toaster.service';
+import { formatDbError } from '../../utils/db-error.util';
 
 
 /**
@@ -193,6 +195,7 @@ export class AgendaDisplayComponent implements OnInit {
   private modalCtrl = inject(ModalController)
   private alertCtrl = inject(AlertController)
   private $classes = inject(ClassiService);
+  private toaster = inject(ToasterService);
 
   events = signal<AgendaEvent[]>([]);
 
@@ -336,14 +339,18 @@ export class AgendaDisplayComponent implements OnInit {
           handler: async () => {
             try {
               await this.agendaService.deleteEvent(event.key!);
+              await this.toaster.presentToast({
+                message: 'Evento eliminato con successo',
+                duration: 2500,
+                position: 'bottom'
+              }, 'success');
             } catch (error) {
               console.error('Errore durante l\'eliminazione dell\'evento:', error);
-              const errorAlert = await this.alertCtrl.create({
-                header: 'Errore',
-                message: 'Si è verificato un errore durante l\'eliminazione dell\'evento.',
-                buttons: ['OK']
-              });
-              await errorAlert.present();
+              await this.toaster.presentToast({
+                message: formatDbError(error, 'Errore durante l\'eliminazione dell\'evento'),
+                duration: 4000,
+                position: 'bottom'
+              }, 'danger');
             }
           }
         }
@@ -365,17 +372,23 @@ export class AgendaDisplayComponent implements OnInit {
       event.done = !event.done;
       // Update the event in the database
       await this.agendaService.updateEvent(event);
+      await this.toaster.presentToast({
+        message: event.done
+          ? 'Evento contrassegnato come completato'
+          : 'Evento contrassegnato come da completare',
+        duration: 2000,
+        position: 'bottom'
+      }, 'success');
     } catch (error) {
       console.error('Errore durante l\'aggiornamento dello stato dell\'evento:', error);
       // Revert the change in case of error
       event.done = !event.done;
 
-      const errorAlert = await this.alertCtrl.create({
-        header: 'Errore',
-        message: 'Si è verificato un errore durante l\'aggiornamento dello stato dell\'evento.',
-        buttons: ['OK']
-      });
-      await errorAlert.present();
+      await this.toaster.presentToast({
+        message: formatDbError(error, 'Errore durante l\'aggiornamento dello stato dell\'evento'),
+        duration: 4000,
+        position: 'bottom'
+      }, 'danger');
     }
   }
 }

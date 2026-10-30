@@ -33,6 +33,7 @@ import {
 } from '@ionic/angular/standalone';
 import { signal } from '@angular/core';
 import { inject } from '@angular/core';
+import { formatDbError } from 'src/app/shared/utils/db-error.util';
 import { OnInit } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { Router } from '@angular/router';
@@ -352,35 +353,37 @@ export class EvaluationPage implements OnInit {
           newEvaluation.grid = this.grid();
         }
         newEvaluation.enclosedDocuments = this.enclosedDocuments();
-        if (this.evaluationKey()) {
+        let targetKey = this.evaluationKey();
+        if (targetKey) {
           console.log("edited evaluation");
-          newEvaluation.key = this.evaluationKey();
+          newEvaluation.key = targetKey;
 
           await this.evaluationService.updateEvaluation(newEvaluation);
         } else {
           console.log("new evaluation");
-          await this.evaluationService.addEvaluation(newEvaluation);
+          const createdRef = await this.evaluationService.addEvaluation(newEvaluation);
+          targetKey = createdRef?.id || '';
         }
 
         this.toaster.showToast({
           message: 'Valutazione salvata con successo',
           duration: 3000,
           position: 'bottom'
-        });
+        }, 'success');
         if (this.isModal()) {
           console.log("dismiss");
           this.modalCtrl.dismiss();
         } else {
           console.log("navigate");
-          this.router.navigate(['/pdf-evaluation', this.evaluationKey()]);
+          this.router.navigate(['/pdf-evaluation', targetKey]);
         }
       } catch (error) {
         console.error('Error saving evaluation:', error);
         this.toaster.showToast({
-          message: 'Errore nel salvataggio della valutazione',
-          duration: 3000,
+          message: formatDbError(error, 'Errore nel salvataggio della valutazione'),
+          duration: 4000,
           position: 'bottom'
-        });
+        }, 'danger');
       }
     }
   }
@@ -412,14 +415,29 @@ export class EvaluationPage implements OnInit {
 
     const result = await modal.onDidDismiss();
     if (result.data && result.role !== 'cancel') {
-      const createdActivity = result.data instanceof ActivityModel
-        ? result.data
-        : new ActivityModel(result.data);
-      const newActivity = await this.activitiesService.addActivity(createdActivity);
-      this.evaluationform.patchValue({
-        activityKey: newActivity.key
-      });
-      this.evaluationform.updateValueAndValidity();
+      try {
+        const rawActivity = result.data.activity ?? result.data;
+        const createdActivity = rawActivity instanceof ActivityModel
+          ? rawActivity
+          : new ActivityModel(rawActivity);
+        const newActivity = await this.activitiesService.addActivity(createdActivity);
+        this.evaluationform.patchValue({
+          activityKey: newActivity.key
+        });
+        this.evaluationform.updateValueAndValidity();
+        this.toaster.showToast({
+          message: 'Attività creata con successo',
+          duration: 2500,
+          position: 'bottom'
+        }, 'success');
+      } catch (error) {
+        console.error('Errore durante la creazione dell\'attività:', error);
+        this.toaster.showToast({
+          message: formatDbError(error, 'Errore durante la creazione dell\'attività'),
+          duration: 4000,
+          position: 'bottom'
+        }, 'danger');
+      }
     }
   }
 

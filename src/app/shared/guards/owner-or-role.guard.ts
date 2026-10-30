@@ -21,18 +21,23 @@ export const ownerOrRoleGuard: CanActivateFn = async (route, state) => {
   }
 
   const claims = await usersService.getCustomClaims4LoggedUser();
-  const userRole = claims?.role;
+  let userRole = claims?.role as UsersRole | undefined;
 
-  // Docenti e Admin hanno accesso completo
+  // Docenti e Admin hanno accesso completo (con fallback sul profilo utente se i custom claims non sono presenti)
   if (userRole === UsersRole.ADMIN || userRole === UsersRole.TEACHER) {
     return true;
   }
 
-  // Per gli studenti, verifichiamo che il parametro corrisponda al proprio account
+  // Recuperiamo il profilo dell'utente loggato per fallback ruolo o verifica ownership studente
   const loggedUser = await usersService.getLoggedUser();
   if (!loggedUser) {
     router.navigate(['/login']);
     return false;
+  }
+
+  if ((userRole === undefined || userRole === null) &&
+      (loggedUser.role === UsersRole.ADMIN || loggedUser.role === UsersRole.TEACHER)) {
+    return true;
   }
 
   const targetKey = route.paramMap.get('userKey') || route.paramMap.get('studentKey');

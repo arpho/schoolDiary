@@ -10,6 +10,7 @@ import { UsersRole } from 'src/app/shared/models/usersRole';
 import { UsersService } from 'src/app/shared/services/users.service';
 import { ClassiService } from 'src/app/pages/classes/services/classi.service';
 import { ClasseModel } from 'src/app/pages/classes/models/classModel';
+import { formatDbError } from 'src/app/shared/utils/db-error.util';
 
 /**
  * Pagina del profilo utente.
@@ -105,15 +106,24 @@ export class ProfilePage implements OnInit {
 
   async onSubmit() {
     if (this.profileForm().valid()) {
-      const updatedUser = new UserModel();
-      Object.assign(updatedUser, this.profileForm().value());
+      const currentUser = this.user();
+      const formVal = this.profileForm().value();
+      const updatedUser = new UserModel(currentUser || {});
+      Object.assign(updatedUser, {
+        ...formVal,
+        classKey: this.isClassSelectionEnabled()
+          ? formVal.classKey
+          : (currentUser?.classKey ?? '')
+      });
+      updatedUser.setKey(this.userKey());
 
       try {
         await this.$user.updateUser(this.userKey(), updatedUser);
+        this.user.set(updatedUser);
         await this.presentToast('Profilo aggiornato con successo!', 'success');
       } catch (error: any) {
         console.error('Error updating profile:', error);
-        await this.presentToast('Errore durante l\'aggiornamento del profilo', 'danger');
+        await this.presentToast(formatDbError(error, 'Errore durante l\'aggiornamento del profilo'), 'danger');
       }
     }
   }
@@ -121,8 +131,8 @@ export class ProfilePage implements OnInit {
   private async presentToast(message: string, color: 'success' | 'danger') {
     await this.toasterService.showToast({
       message: message,
-      duration: 3000,
+      duration: color === 'danger' ? 4000 : 3000,
       position: 'bottom'
-    });
+    }, color);
   }
 }

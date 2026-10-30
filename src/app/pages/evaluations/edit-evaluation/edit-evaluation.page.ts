@@ -6,6 +6,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { Evaluation } from '../models/evaluation';
 import { EvaluationService } from '../services/evaluation/evaluation.service';
 import { EvaluateGridComponent } from '../components/evaluateGrid/evaluate-grid/evaluate-grid.component';
+import { formatDbError } from 'src/app/shared/utils/db-error.util';
 import {
   IonButtons,
   IonContent,
@@ -118,14 +119,28 @@ export class EditEvaluationPage implements OnInit, HasUnsavedChanges {
 
     const result = await modal.onDidDismiss();
     if (result.data && result.role !== 'cancel') {
-      const createdActivity = result.data instanceof ActivityModel
-        ? result.data
-        : new ActivityModel(result.data);
-      const newActivity = await this.$activites.addActivity(createdActivity);
+      try {
+        const createdActivity = result.data instanceof ActivityModel
+          ? result.data
+          : new ActivityModel(result.data);
+        const newActivity = await this.$activites.addActivity(createdActivity);
 
-      this.evaluationform().value.update(v => ({...v, ...({
-        activityKey: newActivity.key
-      })}));
+        this.evaluationform().value.update(v => ({...v, ...({
+          activityKey: newActivity.key
+        })}));
+        this.$toaster.presentToast({
+          message: 'Attività creata con successo',
+          duration: 2500,
+          position: 'top'
+        }, 'success');
+      } catch (error) {
+        console.error('Error creating activity:', error);
+        this.$toaster.presentToast({
+          message: formatDbError(error, 'Errore durante la creazione dell\'attività'),
+          duration: 4000,
+          position: 'top'
+        }, 'danger');
+      }
     }
   }
   async updateEvaluation() {
@@ -148,14 +163,21 @@ export class EditEvaluationPage implements OnInit, HasUnsavedChanges {
       try {
         evaluation.enclosedDocuments = this.enclosedDocuments();
         await this.$evaluations.updateEvaluation(evaluation);
+        this.markAsSaved();
         this.router.navigate(['/pdf-evaluation', evaluation.key]);
         this.$toaster.presentToast({
           message: 'Valutazione aggiornata con successo',
+          duration: 2500,
           position: 'top'
-        });
+        }, 'success');
       }
       catch (error) {
-        console.log("Error updating evaluation:", error);
+        console.error("Error updating evaluation:", error);
+        this.$toaster.presentToast({
+          message: formatDbError(error, 'Errore durante l\'aggiornamento della valutazione'),
+          duration: 4000,
+          position: 'top'
+        }, 'danger');
       }
     }
 
@@ -209,13 +231,20 @@ export class EditEvaluationPage implements OnInit, HasUnsavedChanges {
     // Note: grid validity is handled externally via isGridValid
   }));
 
+  private initialFormValues = '';
+  private initialEnclosedDocuments = '[]';
+  private initialGridSnapshot = 'null';
+  private formInitialized = false;
+
   constructor(private router: Router) {
     console.log("EditEvaluationPage constructor chiamato");
     addIcons({ add, link, trash, save: saveOutline });
+    this.markAsSaved();
   }
 
   async ngOnInit() {
     console.log('ngOnInit - Inizio');
+    this.formInitialized = false;
     const evaluationKey = this.route.snapshot.paramMap.get('evaluationKey');
     console.log('Evaluation key:', evaluationKey);
 
@@ -237,6 +266,7 @@ export class EditEvaluationPage implements OnInit, HasUnsavedChanges {
         this.teacherKey.set(evaluation.teacherKey || '');
         this.studentKey.set(evaluation.studentKey || '');
         this.grid.set(evaluation.grid || new Grids());
+        this.initialGridSnapshot = JSON.stringify(this.getSelectedGrid());
 
         console.log('Segnali impostati:', {
           classKey: this.classKey(),
@@ -257,8 +287,11 @@ export class EditEvaluationPage implements OnInit, HasUnsavedChanges {
           (activities: ActivityModel[]) => {
             console.log('Activities loaded:', activities);
             this.activities.set(activities);
-            // Inizializza il form solo dopo aver caricato tutto
-            this.initializeForm(evaluation);
+            if (!this.formInitialized) {
+              this.formInitialized = true;
+              // Inizializza il form solo dopo aver caricato tutto
+              this.initializeForm(evaluation);
+            }
           },
           [new QueryCondition('classKey', '==', evaluation.classKey)]
         );
@@ -269,9 +302,10 @@ export class EditEvaluationPage implements OnInit, HasUnsavedChanges {
       } catch (error) {
         console.error('Error loading evaluation:', error);
         this.$toaster.presentToast({
-          message: 'Errore nel caricamento della valutazione',
+          message: formatDbError(error, 'Errore nel caricamento della valutazione'),
+          duration: 4000,
           position: 'top'
-        });
+        }, 'danger');
       }
     }
 
@@ -316,14 +350,15 @@ export class EditEvaluationPage implements OnInit, HasUnsavedChanges {
 
       console.log('Valori del form da inizializzare:', formValues);
       console.log('Griglia corrente:', evaluation?.grid);
-      this.grid.set(evaluation?.grid);
+      this.grid.set(evaluation?.grid || new Grids());
       console.log('gridKey impostato a:', formValues.gridKey);
-      this.enclosedDocuments.set(evaluation?.enclosedDocuments || []);
+      this.enclosedDocuments.set((evaluation?.enclosedDocuments || []).map(doc => new DocumentModel(doc)));
 
       console.log('Valori del form da inizializzare:', formValues);
 
       // Update the form with the new values
       this.evaluationform().value.update(v => ({...v, ...(formValues)}));
+      this.markAsSaved();
 
       console.log('Form aggiornato con valori:', {
         formValue: this.evaluationform().value(),
@@ -353,10 +388,21 @@ export class EditEvaluationPage implements OnInit, HasUnsavedChanges {
     }
   });
 
+  private markAsSaved() {
+    this.evaluationform().reset(this.evaluationform().value());
+    this.initialFormValues = JSON.stringify(this.evaluationform().value());
+    this.initialEnclosedDocuments = JSON.stringify(this.enclosedDocuments());
+    this.initialGridSnapshot = JSON.stringify(this.getSelectedGrid());
+  }
+
   /**
    * Verifica se ci sono modifiche non salvate nella valutazione.
    */
   hasUnsavedChanges(): boolean {
-    return this.evaluationform().dirty() || this.enclosedDocuments().length > 0;
+    const formChanged = this.evaluationform().dirty() ||
+      JSON.stringify(this.evaluationform().value()) !== this.initialFormValues;
+    const docsChanged = JSON.stringify(this.enclosedDocuments()) !== this.initialEnclosedDocuments;
+    const gridChanged = JSON.stringify(this.getSelectedGrid()) !== this.initialGridSnapshot;
+    return formChanged || docsChanged || gridChanged;
   }
 }

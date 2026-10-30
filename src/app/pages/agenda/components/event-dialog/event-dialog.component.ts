@@ -12,6 +12,7 @@ import { AgendaEvent, IAgendaEvent, EventType } from '../../models/agendaEvent';
 import { IClasseModel } from 'src/app/pages/classes/models/classModel';
 import { AgendaService } from 'src/app/shared/services/agenda.service';
 import { ToasterService } from 'src/app/shared/services/toaster.service';
+import { formatDbError } from 'src/app/shared/utils/db-error.util';
 import { UsersService } from 'src/app/shared/services/users.service';
 import { UserModel } from 'src/app/shared/models/userModel';
 import { QueryCondition } from 'src/app/shared/models/queryCondition';
@@ -233,7 +234,7 @@ export class EventDialogComponent implements OnInit {
     this.modalCtrl.dismiss({ saved: false });
   }
 
-  save() {
+  async save() {
     if (this.isFormValid()) {
       const val = this.eventForm().value();
       const targetClasses = val.classKey || [];
@@ -262,22 +263,26 @@ export class EventDialogComponent implements OnInit {
           eventToSave.id = this.event.id;
           console.log("Updating event", eventToSave);
 
-          this.$agenda.updateEvent(eventToSave);
-          this.toaster.showToast({ message: "Evento aggiornato con successo", duration: 2000, position: "top" }, "success");
+          await this.$agenda.updateEvent(eventToSave);
+          this.toaster.showToast({ message: "Evento aggiornato con successo", duration: 2500, position: "top" }, "success");
         } else {
           console.log("Creating new event", eventToSave);
-          this.$agenda.addEvent(eventToSave);
-          this.toaster.showToast({ message: "Evento aggiunto con successo", duration: 2000, position: "top" }, "success");
+          await this.$agenda.addEvent(eventToSave);
+          this.toaster.showToast({ message: "Evento aggiunto con successo", duration: 2500, position: "top" }, "success");
         }
+
+        this.modalCtrl.dismiss({
+          saved: true,
+          event: eventToSave
+        });
       } catch (error) {
         console.error("Error saving event:", error);
-        this.toaster.showToast({ message: "Errore durante il salvataggio", duration: 2000, position: "top" }, "danger");
+        this.toaster.showToast({
+          message: formatDbError(error, "Errore durante il salvataggio dell'evento"),
+          duration: 4000,
+          position: "top"
+        }, "danger");
       }
-
-      this.modalCtrl.dismiss({
-        saved: true,
-        event: eventToSave
-      });
     } else {
       this.toaster.showToast({ message: "Compila tutti i campi obbligatori", duration: 2000, position: "top" }, "warning");
     }

@@ -14,6 +14,7 @@ import {
   ModalController,
   PopoverController,
   ActionSheetController,
+  AlertController,
   IonGrid,
   IonRow,
   IonCol,
@@ -46,6 +47,8 @@ import { ClassiService } from 'src/app/pages/classes/services/classi.service';
 import { ActivityModel } from "../../../activities/models/activityModel";
 import { ActivitiesService } from 'src/app/pages/activities/services/activities.service';
 import { UsersRole } from 'src/app/shared/models/usersRole';
+import { ToasterService } from 'src/app/shared/services/toaster.service';
+import { formatDbError } from 'src/app/shared/utils/db-error.util';
 /**
  * Pagina che visualizza l'elenco delle valutazioni.
  * Supporta filtraggio, modifica, visualizzazione PDF e altre azioni sulle valutazioni.
@@ -162,6 +165,8 @@ export class EvaluationsListPage implements OnInit {
 
   private modalCtrl = inject(ModalController);
   private actionSheetCtrl = inject(ActionSheetController);
+  private alertCtrl = inject(AlertController);
+  private toaster = inject(ToasterService);
 
   async presentActionSheet(evaluation: Evaluation) {
     const buttons = [];
@@ -256,8 +261,42 @@ export class EvaluationsListPage implements OnInit {
     console.log('Archiving evaluation:', evaluation);
   }
 
-  deleteEvaluation(evaluation: Evaluation) {
-    // Implement delete logic
-    console.log('Deleting evaluation:', evaluation);
+  async deleteEvaluation(evaluation: Evaluation) {
+    if (!evaluation?.key) return;
+
+    const alert = await this.alertCtrl.create({
+      header: 'Conferma eliminazione',
+      message: `Sei sicuro di voler eliminare la valutazione "${evaluation.description || ''}"?`,
+      buttons: [
+        {
+          text: 'Annulla',
+          role: 'cancel'
+        },
+        {
+          text: 'Elimina',
+          role: 'destructive',
+          handler: async () => {
+            try {
+              await this.$service.deleteEvaluation(evaluation);
+              this.evaluationsList.update(list => list.filter(e => e.key !== evaluation.key));
+              await this.toaster.presentToast({
+                message: 'Valutazione eliminata con successo',
+                duration: 2500,
+                position: 'bottom'
+              }, 'success');
+            } catch (error) {
+              console.error('Errore durante l\'eliminazione della valutazione:', error);
+              await this.toaster.presentToast({
+                message: formatDbError(error, 'Errore durante l\'eliminazione della valutazione'),
+                duration: 4000,
+                position: 'bottom'
+              }, 'danger');
+            }
+          }
+        }
+      ]
+    });
+
+    await alert.present();
   }
 }

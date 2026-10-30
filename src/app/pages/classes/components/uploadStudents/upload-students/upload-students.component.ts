@@ -1,4 +1,5 @@
 import { ToasterService } from 'src/app/shared/services/toaster.service';
+import { formatDbError } from 'src/app/shared/utils/db-error.util';
 import { JsonPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, input, signal, computed } from '@angular/core';
 import * as XLSX from 'xlsx';
@@ -80,7 +81,7 @@ export class UploadStudentsComponent implements OnInit {
     const failCount = results.filter(r => !r.success).length;
 
     if (successCount > 0) {
-      this.$toaster.presentToast({ message: `${successCount} studenti creati con successo.`, position: 'top', duration: 3000 });
+      this.$toaster.presentToast({ message: `${successCount} studenti creati con successo.`, position: 'top', duration: 3000 }, 'success');
       
       // Keep only students that failed to upload
       const failedAlunni = results.filter(r => !r.success).map(r => r.alunno);
@@ -93,8 +94,13 @@ export class UploadStudentsComponent implements OnInit {
     }
 
     if (failCount > 0) {
-      this.$toaster.presentToast({ message: `Errore: ${failCount} studenti non creati.`, position: 'top', duration: 5000 });
-      console.error("Failed uploads:", results.filter(r => !r.success));
+      const failedResults = results.filter((r): r is { success: false; alunno: Alunno; error: unknown } => !r.success);
+      console.error("Failed uploads:", failedResults);
+      this.$toaster.presentToast({
+        message: formatDbError(failedResults[0]?.error, `Errore: ${failCount} studenti non creati`),
+        position: 'top',
+        duration: 5000
+      }, 'danger');
     }
     this.isUploading.set(false);
   }

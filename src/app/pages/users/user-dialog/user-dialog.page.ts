@@ -23,6 +23,7 @@ import { ClasseModel } from 'src/app/pages/classes/models/classModel';
 import { UsersService } from 'src/app/shared/services/users.service';
 import { ClassiService } from '../../classes/services/classi.service';
 import { ToasterService } from 'src/app/shared/services/toaster.service';
+import { formatDbError } from 'src/app/shared/utils/db-error.util';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ReservedNotes4studentComponent } from "../components/reserved-notes4student/reserved-notes4student.component";
 import { Evaluation4StudentComponent } from "../components/evaluation4-student/evaluation4-student.component";
@@ -97,7 +98,15 @@ export class UserDialogPage implements OnInit, HasUnsavedChanges {
     this.user.set(updated);
     if (updated.key) {
       this.$users.updateUser(updated.key, updated)
-        .catch(e => console.error('Errore salvataggio photoUrl:', e));
+        .then(() => this.toaster.presentToast({ message: 'Foto profilo aggiornata con successo', duration: 2000, position: 'bottom' }, 'success'))
+        .catch(e => {
+          console.error('Errore salvataggio photoUrl:', e);
+          this.toaster.presentToast({
+            message: formatDbError(e, 'Errore durante il salvataggio della foto profilo'),
+            duration: 4000,
+            position: 'bottom'
+          }, 'danger');
+        });
     }
   }
 
@@ -121,8 +130,15 @@ export class UserDialogPage implements OnInit, HasUnsavedChanges {
       if (this._disabilitySaveTimer) clearTimeout(this._disabilitySaveTimer);
       this._disabilitySaveTimer = setTimeout(() => {
         this.$users.updateUser(updated.key, updated)
-          .then(() => this.toaster.presentToast({ message: 'Dati salvati', duration: 1500, position: 'bottom' }))
-          .catch(e => console.error('Errore salvataggio dati disabilità:', e));
+          .then(() => this.toaster.presentToast({ message: 'Dati salvati', duration: 1500, position: 'bottom' }, 'success'))
+          .catch(e => {
+            console.error('Errore salvataggio dati disabilità:', e);
+            this.toaster.presentToast({
+              message: formatDbError(e, 'Errore durante il salvataggio dei dati BES/PDP'),
+              duration: 4000,
+              position: 'bottom'
+            }, 'danger');
+          });
       }, 800);
     }
   }
@@ -163,6 +179,7 @@ export class UserDialogPage implements OnInit, HasUnsavedChanges {
   usersClasses = signal<ClasseModel[]>([]);
   elencoClassi = toSignal(this.$classes.getClassiOnRealtime(), { initialValue: [] });
   loggedUser = signal<UserModel>(new UserModel({ role: UsersRole.STUDENT }));
+  $UsersRole = UsersRole;
 
   rolesValue: any[] = [];
 
@@ -246,23 +263,37 @@ export class UserDialogPage implements OnInit, HasUnsavedChanges {
     const claims = {
       role: user.role,
       classes: user.classes,
-      classKey: user.classe
+      classKey: user.classKey || user.classe || null
     };
     if (user.key) {
       this.$users.updateUser(user.key, user)
-        .then(() => this.toaster.presentToast({ message: "Utente aggiornato con successo", duration: 2000, position: "bottom" }))
-        .catch(() => this.toaster.presentToast({ message: "Errore durante l'aggiornamento", duration: 2000, position: "bottom" }));
+        .then(() => this.toaster.presentToast({ message: "Utente aggiornato con successo", duration: 2500, position: "bottom" }, 'success'))
+        .catch((err) => this.toaster.presentToast({
+          message: formatDbError(err, "Errore durante l'aggiornamento dell'utente"),
+          duration: 4000,
+          position: "bottom"
+        }, 'danger'));
 
-      this.$users.setUserClaims2user(user.key, claims)
-        .then(() => this.toaster.presentToast({ message: "Autorizzazioni aggiornate", duration: 2000, position: "bottom" }))
-        .catch(() => this.toaster.presentToast({ message: "Errore durante l'aggiornamento delle autorizzazioni", duration: 2000, position: "bottom" }));
+      if (this.loggedUser().role === UsersRole.ADMIN) {
+        this.$users.setUserClaims2user(user.key, claims)
+          .then(() => this.toaster.presentToast({ message: "Autorizzazioni aggiornate", duration: 2500, position: "bottom" }, 'success'))
+          .catch((err) => this.toaster.presentToast({
+            message: formatDbError(err, "Errore durante l'aggiornamento delle autorizzazioni"),
+            duration: 4000,
+            position: "bottom"
+          }, 'danger'));
+      }
     } else {
       this.$users.createUser(user)
         .then(() => {
-          this.toaster.presentToast({ message: "Utente creato con successo", duration: 2000, position: "bottom" });
+          this.toaster.presentToast({ message: "Utente creato con successo", duration: 2500, position: "bottom" }, 'success');
           this.modalCtrl.dismiss();
         })
-        .catch(() => this.toaster.presentToast({ message: "Errore durante la creazione dell'utente", duration: 2000, position: "bottom" }));
+        .catch((err) => this.toaster.presentToast({
+          message: formatDbError(err, "Errore durante la creazione dell'utente"),
+          duration: 4000,
+          position: "bottom"
+        }, 'danger'));
     }
   }
 }

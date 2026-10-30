@@ -33,6 +33,7 @@ import { addIcons } from 'ionicons';
 import { add, addOutline, bookOutline, createOutline, trashOutline } from 'ionicons/icons';
 import { CreateSubjectPage } from './pages/create-subject/create-subject.page';
 import { ToasterService } from 'src/app/shared/services/toaster.service';
+import { formatDbError } from 'src/app/shared/utils/db-error.util';
 import { Subject } from 'rxjs';
 
 /**
@@ -103,11 +104,10 @@ export class SubjectsListPage implements OnInit, OnDestroy {
           position: 'top'
         }, 'success');
       } catch (error) {
-        const errorMessage = error instanceof Error ? error.message : 'Si è verificato un errore durante la creazione della materia';
         console.error('Errore durante la creazione della materia:', error);
         this.toaster.showToast({
-          message: errorMessage,
-          duration: 3000,
+          message: formatDbError(error, 'Errore durante la creazione della materia'),
+          duration: 4000,
           position: 'top'
         }, 'danger');
       }
@@ -147,8 +147,8 @@ export class SubjectsListPage implements OnInit, OnDestroy {
           .catch((error) => {
             console.error('Errore durante l\'aggiornamento della materia:', error);
             this.toaster.showToast({
-              message: 'Si è verificato un errore durante l\'aggiornamento della materia',
-              duration: 3000,
+              message: formatDbError(error, 'Errore durante l\'aggiornamento della materia'),
+              duration: 4000,
               position: 'top'
             }, 'danger');
           });
@@ -175,10 +175,10 @@ export class SubjectsListPage implements OnInit, OnDestroy {
         }, 'success');
       }
     } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : 'Si è verificato un errore durante l\'eliminazione della materia';
+      console.error('Errore durante l\'eliminazione della materia:', error);
       this.toaster.showToast({
-        message: errorMessage,
-        duration: 3000,
+        message: formatDbError(error, 'Errore durante l\'eliminazione della materia'),
+        duration: 4000,
         position: 'top'
       }, 'danger');
     }

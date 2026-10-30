@@ -29,6 +29,7 @@ import {
 import { ClassiService } from '../services/classi.service';
 import { ClasseModel } from '../models/classModel';
 import { ToasterService } from 'src/app/shared/services/toaster.service';
+import { formatDbError } from 'src/app/shared/utils/db-error.util';
 import { UsersService } from 'src/app/shared/services/users.service';
 import { UsersRole } from 'src/app/shared/models/usersRole';
 import { QueryCondition } from 'src/app/shared/models/queryCondition';
@@ -158,16 +159,16 @@ export class ClassesListComponent implements OnInit, OnDestroy {
     this.service.archiviaClasse(key).then(() => {
       this.toaster.presentToast({
         message: 'Classe archiviata con successo',
-        duration: 2000,
+        duration: 2500,
         position: 'bottom'
-      });
+      }, 'success');
     }).catch(err => {
       console.error('Errore durante l\'archiviazione:', err);
       this.toaster.presentToast({
-        message: 'Errore durante l\'archiviazione della classe',
-        duration: 2000,
+        message: formatDbError(err, 'Errore durante l\'archiviazione della classe'),
+        duration: 4000,
         position: 'bottom'
-      });
+      }, 'danger');
     });
   }
 
@@ -195,17 +196,17 @@ export class ClassesListComponent implements OnInit, OnDestroy {
               .then(() => {
                 this.toaster.presentToast({
                   message: 'Classe eliminata con successo',
-                  duration: 2000,
+                  duration: 2500,
                   position: 'bottom'
-                });
+                }, 'success');
               })
               .catch((error) => {
                 console.error('Errore durante l\'eliminazione della classe:', error);
                 this.toaster.presentToast({
-                  message: "Errore durante l'eliminazione della classe",
-                  duration: 2000,
+                  message: formatDbError(error, "Errore durante l'eliminazione della classe"),
+                  duration: 4000,
                   position: 'bottom'
-                });
+                }, 'danger');
               });
           }
         }

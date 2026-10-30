@@ -25,6 +25,7 @@ import {
 } from 'ionicons/icons';
 
 import { ToasterService } from 'src/app/shared/services/toaster.service';
+import { formatDbError } from 'src/app/shared/utils/db-error.util';
 import { ClasseModel } from '../../models/classModel';
 import { ClassReservedNotesService } from '../../services/classReservedNotes/class-reserved-notes.service';
 import { UsersService } from 'src/app/shared/services/users.service';
@@ -136,10 +137,10 @@ export class ReservedNotes4ClassesComponent implements OnInit {
     } catch (error) {
       console.error('Errore durante l\'inizializzazione del componente:', error);
       this.toast.presentToast({
-        message: 'Errore durante il caricamento delle note',
-        duration: 2000,
+        message: formatDbError(error, 'Errore durante il caricamento delle note'),
+        duration: 4000,
         position: 'bottom'
-      });
+      }, 'danger');
     }
   }
 
@@ -196,16 +197,16 @@ export class ReservedNotes4ClassesComponent implements OnInit {
                 await this.classReservedNotesService.addNote(note);
                 this.toast.presentToast({
                   message: 'Nota aggiunta con successo',
-                  duration: 2000,
+                  duration: 2500,
                   position: 'bottom'
-                });
+                }, 'success');
               } catch (error) {
                 console.error("Errore durante l'aggiunta della nota:", error);
                 this.toast.presentToast({
-                  message: "Errore durante l'aggiunta della nota",
-                  duration: 2000,
+                  message: formatDbError(error, "Errore durante l'aggiunta della nota"),
+                  duration: 4000,
                   position: 'bottom'
-                });
+                }, 'danger');
               }
             }
           }
@@ -231,16 +232,16 @@ export class ReservedNotes4ClassesComponent implements OnInit {
             this.classReservedNotesService.deleteNote(noteKey).then(() => {
               this.toast.presentToast({
                 message: 'Nota eliminata con successo',
-                duration: 2000,
+                duration: 2500,
                 position: 'bottom'
-              });
-            }).catch((error: Error) => {
+              }, 'success');
+            }).catch((error: unknown) => {
               console.error("Errore durante l'eliminazione della nota:", error);
               this.toast.presentToast({
-                message: "Errore durante l'eliminazione della nota",
-                duration: 2000,
+                message: formatDbError(error, "Errore durante l'eliminazione della nota"),
+                duration: 4000,
                 position: 'bottom'
-              });
+              }, 'danger');
             });
           }
         }
@@ -281,16 +282,16 @@ export class ReservedNotes4ClassesComponent implements OnInit {
                 await this.classReservedNotesService.updateNote(updatedNote.key || '', updatedNote);
                 this.toast.presentToast({
                   message: 'Nota aggiornata con successo',
-                  duration: 2000,
+                  duration: 2500,
                   position: 'bottom'
-                });
+                }, 'success');
               } catch (error) {
                 console.error("Errore durante l'aggiornamento della nota:", error);
                 this.toast.presentToast({
-                  message: "Errore durante l'aggiornamento della nota",
-                  duration: 2000,
+                  message: formatDbError(error, "Errore durante l'aggiornamento della nota"),
+                  duration: 4000,
                   position: 'bottom'
-                });
+                }, 'danger');
               }
             }
           }

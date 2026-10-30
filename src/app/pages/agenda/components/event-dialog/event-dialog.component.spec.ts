@@ -54,4 +54,29 @@ describe('EventDialogComponent', () => {
   it('should create', () => {
     expect(component).toBeTruthy();
   });
+
+  it('should not dismiss modal and should show exhaustive error toast when addEvent rejects', async () => {
+    agendaServiceMock.addEvent.calls.reset();
+    toasterServiceMock.showToast.calls.reset();
+    modalCtrlMock.dismiss.calls.reset();
+    agendaServiceMock.addEvent.and.returnValue(Promise.reject({ code: 'unavailable' }));
+
+    component.eventForm().value.update(v => ({
+      ...v,
+      title: 'Verifica di Fisica',
+      dataInizio: '2026-11-10T09:00:00.000Z',
+      dataFine: '2026-11-10T10:00:00.000Z',
+      classKey: ['class-1'],
+      type: 'test'
+    }));
+
+    await component.save();
+
+    expect(agendaServiceMock.addEvent).toHaveBeenCalledTimes(1);
+    expect(modalCtrlMock.dismiss).not.toHaveBeenCalled();
+    expect(toasterServiceMock.showToast).toHaveBeenCalledWith(
+      jasmine.objectContaining({ message: jasmine.stringMatching(/non raggiungibile|connessione assente/) }),
+      'danger'
+    );
+  });
 });

@@ -1,6 +1,6 @@
 import { Component, computed, OnInit, signal, CUSTOM_ELEMENTS_SCHEMA, inject, ChangeDetectionStrategy } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActionSheetController } from '@ionic/angular/standalone';
+import { ActionSheetController, AlertController } from '@ionic/angular/standalone';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, FormsModule } from '@angular/forms';
 import { debounceTime, distinctUntilChanged } from 'rxjs/operators';
@@ -35,6 +35,7 @@ import {
 } from 'ionicons/icons';
 import { Router } from '@angular/router';
 import { ToasterService } from 'src/app/shared/services/toaster.service';
+import { formatDbError } from 'src/app/shared/utils/db-error.util';
 import { ClassiService } from '../../classes/services/classi.service';
 import { ClasseModel } from '../../classes/models/classModel';
 
@@ -104,9 +105,45 @@ export class UsersListPage implements OnInit {
     await actionSheet.present();
   }
 
-  deleteUser(userKey: string) {
-    console.log("deleteUser", userKey);
-    // Add your delete logic here
+  async deleteUser(userKey: string) {
+    if (!userKey) return;
+    const target = this.userList().find(u => u.key === userKey) || this.selectedUser;
+    const displayName = target ? this.factoryName(target) : userKey;
+
+    const alert = await this.alertController.create({
+      header: 'Conferma eliminazione',
+      message: `Sei sicuro di voler eliminare l'utente "${displayName}"?`,
+      buttons: [
+        {
+          text: 'Annulla',
+          role: 'cancel'
+        },
+        {
+          text: 'Elimina',
+          role: 'destructive',
+          handler: async () => {
+            try {
+              await this.usersService.deleteUser(userKey);
+              this.userList.update(list => list.filter(u => u.key !== userKey));
+              await this.toaster.presentToast({
+                message: 'Utente eliminato con successo',
+                duration: 2500,
+                position: 'bottom'
+              }, 'success');
+            } catch (error) {
+              console.error('Errore durante l\'eliminazione dell\'utente:', error);
+              await this.toaster.presentToast({
+                message: formatDbError(error, 'Errore durante l\'eliminazione dell\'utente'),
+                duration: 4000,
+                position: 'bottom'
+              }, 'danger');
+            }
+          }
+        }
+      ]
+    });
+
+    await alert.present();
   }
 
   editUser(userKey: string) {
@@ -119,6 +156,7 @@ export class UsersListPage implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly classesService = inject(ClassiService);
   private readonly actionSheetController = inject(ActionSheetController);
+  private readonly alertController = inject(AlertController);
 
   userList = signal<UserModel[]>([]);
   classes = toSignal(this.classesService.getClassiOnRealtime(), { initialValue: [] });

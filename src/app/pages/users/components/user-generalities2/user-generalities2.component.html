@@ -101,6 +101,7 @@
             fill="outline"
             labelPlacement="floating"
             label="Ruolo"
+            [disabled]="!isAdmin()"
             [formField]="userForm.role">
             @for (role of rolesValue; track $index) {
               <ion-select-option [value]="role">{{ $UsersRole[role] }}</ion-select-option>

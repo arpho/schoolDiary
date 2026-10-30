@@ -1,4 +1,4 @@
-import { Component, computed, inject, Input, OnInit, signal, ChangeDetectionStrategy } from '@angular/core';
+import { Component, computed, inject, Input, OnDestroy, OnInit, signal, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule, DatePipe } from '@angular/common';
 import {
   AlertController, IonButton, IonIcon
@@ -16,6 +16,7 @@ import {
   NOTE_CATEGORIES
 } from '../../models/reservedNotes4student';
 import { ToasterService } from 'src/app/shared/services/toaster.service';
+import { formatDbError } from 'src/app/shared/utils/db-error.util';
 
 /**
  * Componente per la gestione delle note riservate su uno studente.
@@ -30,13 +31,13 @@ import { ToasterService } from 'src/app/shared/services/toaster.service';
   changeDetection: ChangeDetectionStrategy.Eager,
   providers: [AlertController]
 })
-export class ReservedNotes4studentComponent implements OnInit {
+export class ReservedNotes4studentComponent implements OnInit, OnDestroy {
 
   @Input()
   set studentkey(value: string) {
     if (value !== this._studentKey) {
       this._studentKey = value;
-      this.loadNotes();
+      this.refreshNotesSubscription();
     }
   }
   get studentkey(): string { return this._studentKey; }
@@ -45,13 +46,15 @@ export class ReservedNotes4studentComponent implements OnInit {
   set ownerkey(value: string) {
     if (value !== this._ownerKey) {
       this._ownerKey = value;
-      this.loadNotes();
+      this.refreshNotesSubscription();
     }
   }
   get ownerkey(): string { return this._ownerKey; }
 
   private _studentKey = '';
   private _ownerKey = '';
+  private unsubscribeRealtime?: () => void;
+  private isDestroyed = false;
 
   // ── State ──────────────────────────────────────────────────
   notes         = signal<ReservedNotes4student[]>([]);
@@ -104,26 +107,58 @@ export class ReservedNotes4studentComponent implements OnInit {
     });
   }
 
-  private loadNotes() {
-    if (this._studentKey && this._ownerKey) {
-      this.notesService.getNotesByStudentAndOwner(this._studentKey, this._ownerKey)
-        .then(notes => this.notes.set(notes));
+  private loadNotes(studentKey = this._studentKey, ownerKey = this._ownerKey) {
+    if (studentKey && ownerKey) {
+      this.notesService.getNotesByStudentAndOwner(studentKey, ownerKey)
+        .then(notes => {
+          if (!this.isDestroyed) {
+            this.notes.set(notes);
+          }
+        })
+        .catch(err => console.error('Errore caricamento note studente:', err));
     }
   }
 
   ngOnInit() {
-    if (this._studentKey && this._ownerKey) {
-      this.loadNotes();
-    }
-    this.initializeRealtime();
+    this.refreshNotesSubscription();
   }
 
-  private async initializeRealtime() {
-    const user = await this.$users.getLoggedUser();
-    if (user?.key) {
-      this.notesService.getNotesOnRealtime(user.key, this._studentKey, notes => {
+  ngOnDestroy() {
+    this.isDestroyed = true;
+    if (this.unsubscribeRealtime) {
+      this.unsubscribeRealtime();
+      this.unsubscribeRealtime = undefined;
+    }
+  }
+
+  private async refreshNotesSubscription() {
+    if (this.unsubscribeRealtime) {
+      this.unsubscribeRealtime();
+      this.unsubscribeRealtime = undefined;
+    }
+
+    if (!this._studentKey) {
+      return;
+    }
+
+    let resolvedOwnerKey = this._ownerKey;
+    if (!resolvedOwnerKey) {
+      const user = await this.$users.getLoggedUser();
+      resolvedOwnerKey = user?.key || '';
+    }
+
+    if (this.isDestroyed || !resolvedOwnerKey || !this._studentKey) {
+      return;
+    }
+
+    this.loadNotes(this._studentKey, resolvedOwnerKey);
+    const unsub = this.notesService.getNotesOnRealtime(resolvedOwnerKey, this._studentKey, notes => {
+      if (!this.isDestroyed) {
         this.notes.set(notes);
-      });
+      }
+    });
+    if (typeof unsub === 'function') {
+      this.unsubscribeRealtime = unsub;
     }
   }
 
@@ -177,13 +212,18 @@ export class ReservedNotes4studentComponent implements OnInit {
           handler: async (data: { note: string; category: string; attachmentUrl: string }) => {
             if (!data.note) return;
             const loggedUser = await this.$users.getLoggedUser();
+            const ownerKey = loggedUser?.key || this.ownerkey;
+            if (!ownerKey || !this.studentkey) {
+              this.toast.presentToast({ message: 'Errore aggiunta nota: utente o studente non valido', duration: 3000, position: 'bottom' }, 'danger');
+              return;
+            }
             const validCategories: NoteCategory[] = ['comportamento','profitto','famiglia','salute','altro'];
             const category: NoteCategory = validCategories.includes(data.category as NoteCategory)
               ? (data.category as NoteCategory)
               : 'altro';
 
             const note = new ReservedNotes4student()
-              .setOwner(loggedUser?.key || '')
+              .setOwner(ownerKey)
               .setNote(data.note)
               .setStudentKey(this.studentkey)
               .setDate(new Date().toISOString());
@@ -193,9 +233,16 @@ export class ReservedNotes4studentComponent implements OnInit {
             this.notesService.addNote(note)
               .then(docRef => {
                 note.setKey(docRef.id);
-                this.toast.presentToast({ message: 'Nota aggiunta', duration: 2000, position: 'bottom' });
+                this.toast.presentToast({ message: 'Nota aggiunta con successo', duration: 2500, position: 'bottom' }, 'success');
               })
-              .catch(() => this.toast.presentToast({ message: 'Errore aggiunta nota', duration: 2000, position: 'bottom' }));
+              .catch((error) => {
+                console.error('Errore aggiunta nota studente:', error);
+                this.toast.presentToast({
+                  message: formatDbError(error, 'Errore durante l\'aggiunta della nota'),
+                  duration: 4000,
+                  position: 'bottom'
+                }, 'danger');
+              });
           }
         }
       ]
@@ -214,8 +261,15 @@ export class ReservedNotes4studentComponent implements OnInit {
           role: 'destructive',
           handler: () => {
             this.notesService.deleteNote(noteKey)
-              .then(() => this.toast.presentToast({ message: 'Nota eliminata', duration: 2000, position: 'bottom' }))
-              .catch(() => this.toast.presentToast({ message: 'Errore eliminazione', duration: 2000, position: 'bottom' }));
+              .then(() => this.toast.presentToast({ message: 'Nota eliminata con successo', duration: 2500, position: 'bottom' }, 'success'))
+              .catch((error) => {
+                console.error('Errore eliminazione nota studente:', error);
+                this.toast.presentToast({
+                  message: formatDbError(error, 'Errore durante l\'eliminazione della nota'),
+                  duration: 4000,
+                  position: 'bottom'
+                }, 'danger');
+              });
           }
         }
       ]
@@ -259,8 +313,15 @@ export class ReservedNotes4studentComponent implements OnInit {
               : 'altro';
             note.attachmentUrl = data.attachmentUrl || '';
             this.notesService.updateNote(note.key, note)
-              .then(() => this.toast.presentToast({ message: 'Nota aggiornata', duration: 2000, position: 'bottom' }))
-              .catch(() => this.toast.presentToast({ message: 'Errore aggiornamento', duration: 2000, position: 'bottom' }));
+              .then(() => this.toast.presentToast({ message: 'Nota aggiornata con successo', duration: 2500, position: 'bottom' }, 'success'))
+              .catch((error) => {
+                console.error('Errore aggiornamento nota studente:', error);
+                this.toast.presentToast({
+                  message: formatDbError(error, 'Errore durante l\'aggiornamento della nota'),
+                  duration: 4000,
+                  position: 'bottom'
+                }, 'danger');
+              });
           }
         }
       ]

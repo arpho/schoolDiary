@@ -40,6 +40,7 @@ import { EvaluationService } from '../../../../pages/evaluations/services/evalua
 import { Evaluation } from 'src/app/pages/evaluations/models/evaluation';
 import { ActivitiesService } from 'src/app/pages/activities/services/activities.service';
 import { ActivityModel } from 'src/app/pages/activities/models/activityModel';
+import { formatDbError } from 'src/app/shared/utils/db-error.util';
 import { ChartModule } from 'primeng/chart';
 import { Chart, registerables } from 'chart.js';
 import { addIcons } from 'ionicons';
@@ -249,14 +250,14 @@ export class Evaluation4StudentComponent implements OnInit {
       this.showToast('Valutazione eliminata con successo');
     } catch (error) {
       console.error('Errore durante l\'eliminazione della valutazione:', error);
-      this.showToast('Si è verificato un errore durante l\'eliminazione', 'danger');
+      this.showToast(formatDbError(error, 'Errore durante l\'eliminazione della valutazione'), 'danger');
     }
   }
 
   private async showToast(message: string, color: string = 'success') {
     const toast = await this.toastCtrl.create({
       message: message,
-      duration: 3000,
+      duration: color === 'danger' ? 4000 : 3000,
       color: color,
       position: 'bottom'
     });

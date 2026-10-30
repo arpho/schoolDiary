@@ -33,6 +33,7 @@ import { UserModel } from 'src/app/shared/models/userModel';
 import { UsersRole } from 'src/app/shared/models/usersRole';
 import { ToasterService } from 'src/app/shared/services/toaster.service';
 import { UsersService } from 'src/app/shared/services/users.service';
+import { formatDbError } from 'src/app/shared/utils/db-error.util';
 import { ClasseModel } from 'src/app/pages/classes/models/classModel';
 import { IonTextareaCustomEvent } from '@ionic/core';
 import { ClassesFieldComponent } from 'src/app/pages/classes/components/classes-field/classes-field.component';
@@ -81,6 +82,7 @@ export class UserGeneralities2Component implements OnInit {
 
   usersClasses = signal<AssignedClass[]>([]);
   $UsersRole = UsersRole;
+  isAdmin = signal<boolean>(false);
 
   userModel = signal({
     firstName: '',
@@ -146,9 +148,10 @@ export class UserGeneralities2Component implements OnInit {
     const loggedUser = await this.$users.getLoggedUser();
     const user = this.user();
     if (loggedUser) {
-      this.elencoClassi.set(loggedUser.assignedClasses)
+      this.isAdmin.set(loggedUser.role === UsersRole.ADMIN);
+      this.elencoClassi.set(loggedUser.assignedClasses);
     }
-    this.usersClasses.set(this.elencoClassi().map(c => new AssignedClass(c)))
+    this.usersClasses.set(this.elencoClassi().map(c => new AssignedClass(c)));
     if (user.key) {
       if (user.classesKey) {
         const classPromises = user.classesKey.map((classKey: string) => this.$classes.fetchClasseOnCache(classKey));
@@ -212,6 +215,7 @@ export class UserGeneralities2Component implements OnInit {
     const userData = {
       ...this.user(),
       ...formValueWithoutPdp,
+      role: this.isAdmin() ? formValueWithoutPdp.role : (this.user().role || UsersRole.STUDENT),
       pdpUrl: this.pdpList(),
       assignedClasses: this.usersClasses()
     };
@@ -219,7 +223,7 @@ export class UserGeneralities2Component implements OnInit {
     const claims = {
       role: user.role,
       classes: user.classes,
-      classKey: user.classe,
+      classKey: user.classKey || user.classe || null,
     };
     if (user.key) {
       this.updateUser(user, claims);
@@ -277,43 +281,50 @@ export class UserGeneralities2Component implements OnInit {
       .then(() => {
         this.toaster.presentToast({
           message: "Utente aggiornato con successo",
-          duration: 2000,
+          duration: 2500,
           position: "bottom"
-        });
+        }, 'success');
         // Resettiamo il form per pulire lo stato dirty ed evitare l'avviso di modifiche non salvate
         this.userForm().reset(this.userForm().value());
-        return this.updateUserClaims(user.key, claims);
+        if (this.isAdmin()) {
+          return this.updateUserClaims(user.key, claims);
+        }
+        return undefined;
       })
       .catch(error => {
         console.error("Errore aggiornamento utente:", error);
         this.toaster.presentToast({
-          message: "Errore durante l'aggiornamento dell'utente",
-          duration: 2000,
+          message: formatDbError(error, "Errore durante l'aggiornamento dell'utente"),
+          duration: 4000,
           position: "bottom"
-        });
+        }, 'danger');
       });
   }
 
   private createUser(user: UserModel, claims: any) {
     this.$users.createUser(user)
-      .then((data: any) => {
+      .then((newUserId: string) => {
 
         this.toaster.presentToast({
           message: "Utente creato con successo",
-          duration: 2000,
+          duration: 2500,
           position: "bottom"
-        });
+        }, 'success');
         // Resettiamo il form per pulire lo stato dirty ed evitare l'avviso di modifiche non salvate
         this.userForm().reset(this.userForm().value());
-        return this.updateUserClaims(user.key, claims);
+        const targetUserId = user.key || newUserId;
+        if (this.isAdmin() && targetUserId) {
+          return this.updateUserClaims(targetUserId, claims);
+        }
+        return undefined;
       })
       .catch(error => {
         console.error("Error creating user:", error);
         this.toaster.presentToast({
-          message: "Errore durante la creazione dell'utente",
-          duration: 2000,
+          message: formatDbError(error, "Errore durante la creazione dell'utente"),
+          duration: 4000,
           position: "bottom"
-        });
+        }, 'danger');
       });
   }
 
@@ -323,17 +334,17 @@ export class UserGeneralities2Component implements OnInit {
 
         this.toaster.presentToast({
           message: "Autorizzazioni aggiornate con successo",
-          duration: 2000,
+          duration: 2500,
           position: "bottom"
-        });
+        }, 'success');
       })
       .catch(error => {
         console.error("Error setting claims:", error);
         this.toaster.presentToast({
-          message: "Errore durante l'aggiornamento delle autorizzazioni",
-          duration: 2000,
+          message: formatDbError(error, "Errore durante l'aggiornamento delle autorizzazioni"),
+          duration: 4000,
           position: "bottom"
-        });
+        }, 'danger');
       });
   }
 

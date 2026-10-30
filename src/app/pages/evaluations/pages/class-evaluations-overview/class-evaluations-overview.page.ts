@@ -13,6 +13,8 @@ import { addIcons } from 'ionicons';
 import { saveOutline, createOutline, bookOutline } from 'ionicons/icons';
 import { SubjectService } from 'src/app/pages/subjects-list/services/subjects/subject.service';
 import { SubjectModel } from 'src/app/pages/subjects-list/models/subjectModel';
+import { ToasterService } from 'src/app/shared/services/toaster.service';
+import { formatDbError } from 'src/app/shared/utils/db-error.util';
 
 @Component({
   selector: 'app-class-evaluations-overview',
@@ -42,6 +44,7 @@ export class ClassEvaluationsOverviewPage implements OnInit {
   $users = inject(UsersService);
   $evaluations = inject(EvaluationService);
   $subjects = inject(SubjectService);
+  private $toaster = inject(ToasterService);
 
   constructor(private route: ActivatedRoute, private router: Router) {
     addIcons({ saveOutline, createOutline, bookOutline });
@@ -162,8 +165,22 @@ export class ClassEvaluationsOverviewPage implements OnInit {
     }
 
     // Salviamo l'utente
-    await this.$users.updateUser(student.key, student);
-    console.log(`Voto finale salvato per ${student.lastName}`);
+    try {
+      await this.$users.updateUser(student.key, student);
+      console.log(`Voto finale salvato per ${student.lastName}`);
+      await this.$toaster.presentToast({
+        message: `Voto finale salvato per ${student.lastName} ${student.firstName}`.trim(),
+        duration: 2500,
+        position: 'bottom'
+      }, 'success');
+    } catch (error) {
+      console.error(`Errore salvataggio voto finale per ${student.lastName}:`, error);
+      await this.$toaster.presentToast({
+        message: formatDbError(error, `Errore nel salvataggio del voto finale per ${student.lastName}`),
+        duration: 4000,
+        position: 'bottom'
+      }, 'danger');
+    }
   }
 
   goToStudentEvaluations(studentKey: string) {

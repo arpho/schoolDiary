@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, inject, OnInit, signal } from '@ang
 import { DecimalPipe } from '@angular/common';
 import { ActivityModel } from 'src/app/pages/activities/models/activityModel';
 import { Evaluation } from '../../models/evaluation';
+import { formatDbError } from 'src/app/shared/utils/db-error.util';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ActivitiesService } from 'src/app/pages/activities/services/activities.service';
 import { QueryFieldFilterConstraint } from 'firebase/firestore';
@@ -255,27 +256,55 @@ export class Evaluation4pagesComponent implements OnInit {
     await modal.present();
 
     const result = await modal.onDidDismiss();
-    if (result.data) {
-      const activity = new ActivityModel(result.data);
-      const newActivity = await this.$activites.addActivity(activity);
-      this.activities.set([...this.activities(), newActivity]);
-      this.evaluationform.patchValue({
-        activityKey: newActivity.key
-      });
-      this.evaluationform.updateValueAndValidity();
+    if (result.data && result.role !== 'cancel') {
+      try {
+        const rawActivity = result.data.activity ?? result.data;
+        const activity = rawActivity instanceof ActivityModel
+          ? rawActivity
+          : new ActivityModel(rawActivity);
+        const newActivity = await this.$activites.addActivity(activity);
+        this.activities.set([...this.activities(), newActivity]);
+        this.evaluationform.patchValue({
+          activityKey: newActivity.key
+        });
+        this.evaluationform.updateValueAndValidity();
+        this.$toaster.presentToast({
+          message: 'Attività creata con successo',
+          duration: 2500,
+          position: 'top'
+        }, 'success');
+      } catch (error) {
+        console.error('Errore durante la creazione dell\'attività:', error);
+        this.$toaster.presentToast({
+          message: formatDbError(error, 'Errore durante la creazione dell\'attività'),
+          duration: 4000,
+          position: 'top'
+        }, 'danger');
+      }
     }
   }
   async saveEvaluation() {
-    const evaluation = new Evaluation(this.evaluationform.value);
-    evaluation.classKey = this.classKey();
-    evaluation.studentKey = this.studentKey();
-    evaluation.teacherKey = this.teacherKey();
-    evaluation.grid = this.grid();
-    const evaluationKey = (await this.$evaluations.addEvaluation(evaluation)).id;
-    this.$toaster.presentToast({ message: 'Valutazione salvata con successo', position: 'top' });
-    this.router.navigate(['/pdf-evaluation', evaluationKey]);
-
-
+    try {
+      const evaluation = new Evaluation(this.evaluationform.value);
+      evaluation.classKey = this.classKey();
+      evaluation.studentKey = this.studentKey();
+      evaluation.teacherKey = this.teacherKey();
+      evaluation.grid = this.grid();
+      const evaluationKey = (await this.$evaluations.addEvaluation(evaluation)).id;
+      this.$toaster.presentToast({
+        message: 'Valutazione salvata con successo',
+        duration: 2500,
+        position: 'top'
+      }, 'success');
+      this.router.navigate(['/pdf-evaluation', evaluationKey]);
+    } catch (error) {
+      console.error('Errore nel salvataggio della valutazione:', error);
+      this.$toaster.presentToast({
+        message: formatDbError(error, 'Errore nel salvataggio della valutazione'),
+        duration: 4000,
+        position: 'top'
+      }, 'danger');
+    }
   }
 
 

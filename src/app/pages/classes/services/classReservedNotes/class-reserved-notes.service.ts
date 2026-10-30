@@ -36,11 +36,7 @@ export class ClassReservedNotesService {
   private deleteDocFn = deleteDoc;
   private docFn = doc;
 
-  constructor() {
-    this.getNotesOnRealtime('', '', (notes: ReservedNotes4class[]) => {
-      this.notesOnCache.set(notes);
-    });
-  }
+  constructor() {}
 
   ngOnInit(): void {
     // Already initialized in constructor
@@ -132,6 +128,7 @@ export class ClassReservedNotesService {
       snapshot.forEach((docSnap) => {
         notes.push(new ReservedNotes4class(docSnap.data()).setKey(docSnap.id));
       });
+      this.notesOnCache.set(notes);
       callback(notes);
     });
   }

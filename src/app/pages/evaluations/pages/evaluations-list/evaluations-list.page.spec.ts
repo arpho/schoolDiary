@@ -5,6 +5,7 @@ import { provideIonicAngular, PopoverController, ModalController, AlertControlle
 import { UsersService } from 'src/app/shared/services/users.service';
 import { ClassiService } from 'src/app/pages/classes/services/classi.service';
 import { ActivitiesService } from 'src/app/pages/activities/services/activities.service';
+import { ToasterService } from 'src/app/shared/services/toaster.service';
 import { provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { FilterPopupComponent } from '../../components/filterPopup/filter-popup/filter-popup.component';
@@ -45,6 +46,7 @@ describe('EvaluationsListPage', () => {
   };
   
   const alertSpy = jasmine.createSpyObj('AlertController', ['create']);
+  const toasterSpy = jasmine.createSpyObj('ToasterService', ['presentToast', 'showToast']);
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
@@ -58,6 +60,7 @@ describe('EvaluationsListPage', () => {
         { provide: ActivitiesService, useValue: activitiesServiceMock },
         { provide: ModalController, useValue: modalCtrlMock },
         { provide: AlertController, useValue: alertSpy },
+        { provide: ToasterService, useValue: toasterSpy },
         provideRouter([])
       ],
       schemas: [CUSTOM_ELEMENTS_SCHEMA]

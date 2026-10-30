@@ -25,6 +25,7 @@ import {
 import { ActivityModel } from '../models/activityModel';
 import { QueryCondition } from 'src/app/shared/models/queryCondition';
 import { UsersService } from 'src/app/shared/services/users.service';
+import { UsersRole } from 'src/app/shared/models/usersRole';
 
 /**
  * Servizio per la gestione delle attività (compiti, verifiche, note).
@@ -90,10 +91,13 @@ export class ActivitiesService {
         }
         
         const loggedUser = await this.$users.getLoggedUser();
-        if (loggedUser) {
+        if (loggedUser && (loggedUser.role === UsersRole.ADMIN || loggedUser.role === UsersRole.TEACHER)) {
           this.unsubscribeSnapshot = this.getActivities4teacherOnRealtime(loggedUser.key, (activities: ActivityModel[]) => {
             this.activitiesOnCache.set(activities);
           });
+        } else {
+          this.activitiesOnCache.set([]);
+          this.unsubscribeSnapshot = undefined;
         }
       } else {
         this.activitiesOnCache.set([]);
@@ -148,7 +152,7 @@ export class ActivitiesService {
     try {
       const collectionRef = this.collectionFn(this.firestore, this.collectionName);
       let q = this.queryFn(collectionRef);
-      q = this.queryFn(q, this.whereFn('teachersKey', '==', teachersKey));
+      q = this.queryFn(q, this.whereFn('teacherKey', '==', teachersKey));
       q = this.queryFn(q, this.whereFn('classKey', '==', classKey));
       q = this.queryFn(q, this.orderByFn('date', 'desc'));
       return this.getDocsFn(q).then(snapshot => {

@@ -39,6 +39,7 @@ import { UsersService } from 'src/app/shared/services/users.service';
 import { SubjectService } from 'src/app/pages/subjects-list/services/subjects/subject.service';
 import { SubjectModel } from 'src/app/pages/subjects-list/models/subjectModel';
 import { AssignedClass } from 'src/app/pages/subjects-list/models/assignedClass';
+import { formatDbError } from 'src/app/shared/utils/db-error.util';
 
 /**
  * Componente per visualizzare e gestire le attività (compiti, verifiche) di una classe.
@@ -207,7 +208,7 @@ export class ListActivities4classComponent implements OnDestroy {
         await this.showToast('Attività creata con successo');
       } catch (error) {
         console.error('Errore durante la creazione dell\'attività:', error);
-        await this.showToast('Si è verificato un errore durante la creazione', 'danger');
+        await this.showToast(formatDbError(error, 'Errore durante la creazione dell\'attività'), 'danger');
       }
     }
   }
@@ -270,7 +271,7 @@ export class ListActivities4classComponent implements OnDestroy {
         await this.showToast('Attività aggiornata con successo');
       } catch (error) {
         console.error('Errore durante l\'aggiornamento dell\'attività:', error);
-        await this.showToast('Si è verificato un errore durante l\'aggiornamento', 'danger');
+        await this.showToast(formatDbError(error, 'Errore durante l\'aggiornamento dell\'attività'), 'danger');
       }
     }
   }
@@ -308,10 +309,10 @@ export class ListActivities4classComponent implements OnDestroy {
   private async deleteActivity(activity: ActivityModel) {
     try {
       await this.activitiesService.deleteActivity(activity.key);
-      this.showToast('Attività eliminata con successo');
+      await this.showToast('Attività eliminata con successo');
     } catch (error) {
       console.error('Errore durante l\'eliminazione dell\'attività:', error);
-      this.showToast('Si è verificato un errore durante l\'eliminazione', 'danger');
+      await this.showToast(formatDbError(error, 'Errore durante l\'eliminazione dell\'attività'), 'danger');
     }
   }
 
@@ -321,7 +322,7 @@ export class ListActivities4classComponent implements OnDestroy {
   private async showToast(message: string, color: string = 'success') {
     const toast = await this.toastCtrl.create({
       message,
-      duration: 3000,
+      duration: color === 'danger' ? 4000 : 3000,
       color,
       position: 'bottom'
     });

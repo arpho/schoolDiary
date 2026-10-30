@@ -149,5 +149,17 @@ describe('ActivitiesService (DB CRUD Operations)', () => {
       expect(deleteDocSpy).toHaveBeenCalledWith('mock-doc-ref' as any);
     });
 
+    it('QUERY: should filter by teacherKey (not teachersKey) and classKey in fetchActivities', async () => {
+      spyOn<any>(service, 'queryFn').and.returnValue('mock-query');
+      const whereSpy = spyOn<any>(service, 'whereFn').and.returnValue('mock-where');
+      spyOn<any>(service, 'orderByFn').and.returnValue('mock-order');
+      spyOn<any>(service, 'getDocsFn').and.returnValue(Promise.resolve({ docs: [] }));
+
+      await service.fetchActivities('teacher-1', 'class-1');
+
+      expect(whereSpy).toHaveBeenCalledWith('teacherKey', '==', 'teacher-1');
+      expect(whereSpy).toHaveBeenCalledWith('classKey', '==', 'class-1');
+    });
+
   });
 });

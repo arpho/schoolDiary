@@ -15,6 +15,7 @@ import { DatePipe } from '@angular/common';
 import { Router } from '@angular/router';
 import { addIcons } from 'ionicons';
 import { add, close, create, eye, trash } from 'ionicons/icons';
+import { formatDbError } from 'src/app/shared/utils/db-error.util';
 
 
 /**
@@ -143,7 +144,7 @@ export class ActivitiesListPage implements OnInit, OnDestroy {
         await this.showToast('Attività creata con successo');
       } catch (error) {
         console.error('Errore durante la creazione dell\'attività:', error);
-        await this.showToast('Si è verificato un errore durante la creazione', 'danger');
+        await this.showToast(formatDbError(error, 'Errore durante la creazione dell\'attività'), 'danger');
       }
     }
   }
@@ -226,7 +227,7 @@ export class ActivitiesListPage implements OnInit, OnDestroy {
         await this.showToast('Attività aggiornata con successo');
       } catch (error) {
         console.error('Errore durante l\'aggiornamento dell\'attività:', error);
-        await this.showToast('Si è verificato un errore durante l\'aggiornamento', 'danger');
+        await this.showToast(formatDbError(error, 'Errore durante l\'aggiornamento dell\'attività'), 'danger');
       }
     }
   }
@@ -260,14 +261,14 @@ export class ActivitiesListPage implements OnInit, OnDestroy {
       await this.showToast('Attività eliminata con successo');
     } catch (error) {
       console.error('Errore durante l\'eliminazione dell\'attività:', error);
-      await this.showToast('Si è verificato un errore durante l\'eliminazione', 'danger');
+      await this.showToast(formatDbError(error, 'Errore durante l\'eliminazione dell\'attività'), 'danger');
     }
   }
 
   private async showToast(message: string, color: string = 'success') {
     const toast = await this.toastCtrl.create({
       message,
-      duration: 3000,
+      duration: color === 'danger' ? 4000 : 3000,
       color,
       position: 'bottom'
     });

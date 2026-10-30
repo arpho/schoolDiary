@@ -11,6 +11,10 @@ import { EvaluationService } from '../services/evaluation/evaluation.service';
 import { ToasterService } from 'src/app/shared/services/toaster.service';
 import { SubjectService } from '../../subjects-list/services/subjects/subject.service';
 import { EvaluateGridComponent } from '../components/evaluateGrid/evaluate-grid/evaluate-grid.component';
+import { DocumentModel } from '../../classes/models/documentModel';
+import { Grids } from 'src/app/shared/models/grids';
+import { Indicatore } from 'src/app/shared/models/indicatore';
+import { Evaluation } from '../models/evaluation';
 import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
 
 describe('EditEvaluationPage', () => {
@@ -69,5 +73,129 @@ describe('EditEvaluationPage', () => {
 
   it('should create', () => {
     expect(component).toBeTruthy();
+  });
+
+  it('should show exhaustive error toast when updateEvaluation fails', async () => {
+    toasterSpy.presentToast.calls.reset();
+    evaluationSpy.updateEvaluation.and.returnValue(Promise.reject({ code: 'permission-denied' }));
+
+    component.evaluation.set({
+      key: 'eval123',
+      build: jasmine.createSpy('build'),
+      grid: null,
+      enclosedDocuments: []
+    } as any);
+    component.evaluationform().value.update(v => ({
+      ...v,
+      subjectKey: 'subj-1',
+      activityKey: 'act-1'
+    }));
+
+    await component.updateEvaluation();
+
+    expect(toasterSpy.presentToast).toHaveBeenCalledWith(
+      jasmine.objectContaining({ message: jasmine.stringMatching(/permessi insufficienti/) }),
+      'danger'
+    );
+    expect(component.hasUnsavedChanges()).toBeTrue();
+  });
+
+  it('should not report unsaved changes right after loading an evaluation with enclosedDocuments', async () => {
+    const loadedEval = new Evaluation({
+      description: 'Verifica scritta',
+      note: 'Buon lavoro',
+      data: '2026-10-30T10:00:00.000Z',
+      subjectKey: 'subj-1',
+      activityKey: 'act-1',
+      classKey: 'cls-1',
+      studentKey: 'stu-1',
+      teacherKey: 'tch-1',
+      grid: new Grids({ key: 'grid-1', indicatori: [new Indicatore({ descrizione: 'Ind 1', valore: 10, voto: 8 })] }),
+      enclosedDocuments: [new DocumentModel({ descrizione: 'Compito', path: 'https://example.com/doc.pdf' })]
+    }).setKey('eval123');
+
+    evaluationSpy.fetchEvaluation.and.returnValue(Promise.resolve(loadedEval));
+    usersSpy.getSubjectsByTeacherAndClass.and.returnValue(Promise.resolve([]));
+    activitiesSpy.getActivities4teacherOnRealtime.and.callFake((_tKey: string, cb: (acts: any[]) => void) => {
+      cb([]);
+      return () => {};
+    });
+
+    await component.ngOnInit();
+
+    expect(component.enclosedDocuments().length).toBe(1);
+    expect(component.hasUnsavedChanges()).toBeFalse();
+  });
+
+  it('should clear unsaved changes before navigating when updateEvaluation succeeds', async () => {
+    const loadedEval = new Evaluation({
+      description: 'Verifica iniziale',
+      note: '',
+      data: '2026-10-30T10:00:00.000Z',
+      subjectKey: 'subj-1',
+      activityKey: 'act-1',
+      classKey: 'cls-1',
+      studentKey: 'stu-1',
+      teacherKey: 'tch-1',
+      enclosedDocuments: [new DocumentModel({ descrizione: 'Allegato', path: 'https://example.com/a.pdf' })]
+    }).setKey('eval123');
+
+    evaluationSpy.fetchEvaluation.and.returnValue(Promise.resolve(loadedEval));
+    usersSpy.getSubjectsByTeacherAndClass.and.returnValue(Promise.resolve([]));
+    activitiesSpy.getActivities4teacherOnRealtime.and.callFake((_tKey: string, cb: (acts: any[]) => void) => {
+      cb([]);
+      return () => {};
+    });
+
+    await component.ngOnInit();
+    expect(component.hasUnsavedChanges()).toBeFalse();
+
+    // Simulate user editing the form (both value change and dirty flag) and adding a document
+    component.evaluationform.description().markAsDirty();
+    component.evaluationform().value.update(v => ({
+      ...v,
+      description: 'Verifica modificata'
+    }));
+    component.addDocument();
+    expect(component.hasUnsavedChanges()).toBeTrue();
+
+    evaluationSpy.updateEvaluation.and.returnValue(Promise.resolve());
+    let unsavedDuringNavigate: boolean | undefined;
+    routerSpy.navigate.and.callFake(() => {
+      unsavedDuringNavigate = component.hasUnsavedChanges();
+      return Promise.resolve(true);
+    });
+
+    await component.updateEvaluation();
+
+    expect(evaluationSpy.updateEvaluation).toHaveBeenCalled();
+    expect(unsavedDuringNavigate).toBeFalse();
+    expect(component.hasUnsavedChanges()).toBeFalse();
+  });
+
+  it('should detect unsaved changes when an indicator score in the grid is modified', async () => {
+    const loadedEval = new Evaluation({
+      description: 'Verifica con griglia',
+      subjectKey: 'subj-1',
+      activityKey: 'act-1',
+      classKey: 'cls-1',
+      studentKey: 'stu-1',
+      teacherKey: 'tch-1',
+      grid: new Grids({ key: 'grid-1', indicatori: [new Indicatore({ descrizione: 'Ind 1', valore: 10, voto: 7 })] })
+    }).setKey('eval123');
+
+    evaluationSpy.fetchEvaluation.and.returnValue(Promise.resolve(loadedEval));
+    usersSpy.getSubjectsByTeacherAndClass.and.returnValue(Promise.resolve([]));
+    activitiesSpy.getActivities4teacherOnRealtime.and.callFake((_tKey: string, cb: (acts: any[]) => void) => {
+      cb([]);
+      return () => {};
+    });
+
+    await component.ngOnInit();
+    expect(component.hasUnsavedChanges()).toBeFalse();
+
+    // Modify indicator score inside the grid
+    component.grid().indicatori[0].voto = 9;
+    expect(component.hasUnsavedChanges()).toBeTrue();
   });
 });

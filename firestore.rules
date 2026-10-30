@@ -7,19 +7,51 @@ rules_version = '2';
 // Collection: userProfiles
 // Document ID: userId (Auth UID)
 // Fields:
-//   - key: string (UID of user)
-//   - firstName: string (required)
-//   - lastName: string (required)
-//   - email: string (required)
-//   - role: number (1=Admin, 2=Teacher, 3=Student)
-//   - classKey: string (optional, class identifier for students)
-//   - assignedClasses: array of strings (optional, for teachers)
-//   - DSA, DVA, BES, ADHD: boolean (sensitive medical/educational data)
-//   - noteDisabilita: string (sensitive notes)
-//   - pdpUrl: array of strings (sensitive document links)
+//   - key: string (optional/UID of user)
+//   - firstName: string (required, <= 200 chars)
+//   - lastName: string (required, <= 200 chars)
+//   - email: string (required, <= 320 chars)
+//   - role: number (required: 1=Admin, 2=Teacher, 3=Student)
+//   - classKey: string | null (optional, class identifier for students, <= 128 chars)
+//   - classes: list of strings (optional, <= 100 items)
+//   - assignedClasses: list of maps (optional, for teachers, <= 100 items)
+//   - DSA, DVA, BES, ADHD, SSHL: boolean (optional, sensitive medical/educational flags)
+//   - noteDisabilita: string (optional, sensitive notes, <= 10000 chars)
+//   - pdpUrl: list of maps/strings (optional, sensitive PDP document links, <= 50 items)
+//   - finalGrades: list of maps (optional, student final grades/notes, <= 200 items)
+//   - photoUrl: string (optional, profile photo URL, <= 2048 chars)
+//   - schoolTimeSlots: list of maps (optional, user schedule slots, <= 50 items)
+//
+// Subcollection: userProfiles/{userId}/devices
+// Document ID: deviceId
+// Fields:
+//   - fcmToken: string (<= 4096 chars)
+//   - lastUpdate: string
+//   - platform: string
+//   - deviceId: string
+//
+// Collection: reservedNotes4Student
+// Document ID: noteId (auto-generated)
+// Fields:
+//   - key: string (optional, <= 128 chars)
+//   - note: string (required, 1..10000 chars)
+//   - ownerKey: string (required, immutable, UID of author teacher/admin, 1..128 chars)
+//   - studentKey: string (required, immutable, UID of target student, 1..128 chars)
+//   - date: string (optional, ISO date string, <= 100 chars)
+//   - category: string (optional, <= 100 chars)
+//   - attachmentUrl: string (optional, <= 2048 chars)
+//
+// Collection: reservedNotes4class
+// Document ID: noteId (auto-generated)
+// Fields:
+//   - key: string (optional, <= 128 chars)
+//   - note: string (required, 1..10000 chars)
+//   - ownerKey: string (required, immutable, UID of author teacher/admin, 1..128 chars)
+//   - classKey: string (required, immutable, target class ID, 1..128 chars)
+//   - date: string (optional, ISO date string, <= 100 chars)
 //
 // Collection: valutazioni
-// Document ID: auto-generated or string
+// Document ID: valutazioneId (auto-generated or string)
 // Fields:
 //   - studentKey: string (UID of student, required)
 //   - teacherKey: string (UID of teacher)
@@ -28,47 +60,37 @@ rules_version = '2';
 //   - grid: map
 //
 // Collection: activities
-// Document ID: auto-generated or string
+// Document ID: activityId (auto-generated or string)
 // Fields:
-//   - classKey: string (required)
-//   - teacherKey: string (UID of author teacher)
-//   - subjectKey / subjectsKey: string
-//   - title / description: string
-//   - date: string / timestamp
+//   - classKey: string (required, 1..128 chars)
+//   - teacherKey: string (UID of author teacher, <= 128 chars)
+//   - subjectKey / subjectsKey: string (optional, <= 128 chars)
+//   - title: string (optional, <= 500 chars)
+//   - description: string (optional, <= 10000 chars)
+//   - date / dueDate: string | timestamp | null
 //
 // Collection: agenda-events
-// Document ID: auto-generated or string
+// Document ID: eventId
 // Fields:
-//   - targetClasses: array of strings
+//   - classKey / targetClasses: string or array of strings
 //   - targetStudents: array of strings
 //   - teacherKey: string
-//   - type: string ('interrogation', 'homework', 'test', etc.)
+//   - type: string ('interrogation', 'homework', 'test', 'note', etc.)
 //
 // Collection: classi
-// Document ID: classKey
-// Fields:
-//   - classe: string (e.g. '3AI')
+// Document ID: classId
 //
 // Collection: subjects
-// Document ID: subjectKey
-// Fields:
-//   - title: string
+// Document ID: subjectId
 //
 // Collection: grids
-// Document ID: gridKey
-// Fields:
-//   - title: string
-//   - indicatori: array
+// Document ID: gridId
 //
 // Collection: groups
-// Document ID: groupKey
-// Fields:
-//   - classKey: string
-//   - subjectKey: string
-//   - studentsKeyList: array of strings
+// Document ID: groupId
 //
-// Collection: timetables / timetable
-// Document ID: timetableKey
+// Collection: timetable / timetables
+// Document ID: timetableId
 //
 // ===============================================================
 
@@ -83,33 +105,172 @@ service cloud.firestore {
       return request.auth != null;
     }
 
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function userProfileExists() {
+      return isAuthenticated() &&
+        exists(/databases/$(database)/documents/userProfiles/$(request.auth.uid));
+    }
+
+    function getUserProfileData() {
+      return get(/databases/$(database)/documents/userProfiles/$(request.auth.uid)).data;
+    }
+
+    // Fast-path on custom claims (0 get() cost), with safe fallback to userProfiles/{uid}
     function getUserRole() {
-      return isAuthenticated() && ('role' in request.auth.token)
-        ? request.auth.token.role
-        : null;
+      return !isAuthenticated()
+        ? null
+        : ('role' in request.auth.token && request.auth.token.role != null)
+          ? request.auth.token.role
+          : (userProfileExists() ? getUserProfileData().get('role', null) : null);
     }
 
     function isAdmin() {
       return isAuthenticated() && (
-        getUserRole() == 1 ||
-        (request.auth.token.admin == true)
+        ('admin' in request.auth.token && request.auth.token.admin == true) ||
+        getUserRole() == 1
       );
     }
 
     function isTeacher() {
-      return isAuthenticated() && (getUserRole() == 2 || isAdmin());
+      return isAuthenticated() && getUserRole() == 2;
     }
 
     function isStudent() {
       return isAuthenticated() && getUserRole() == 3;
     }
 
-    function isOwner(userId) {
-      return isAuthenticated() && request.auth.uid == userId;
+    function getProfileClassKey() {
+      let ck = getUserProfileData().get('classKey', null);
+      return (ck is string && ck.size() > 0) ? ck : null;
     }
 
+    // Fast-path on custom claims (0 get() cost), with safe fallback to userProfiles/{uid}
     function studentClass() {
-      return ('classKey' in request.auth.token) ? request.auth.token.classKey : null;
+      return !isAuthenticated()
+        ? null
+        : ('classKey' in request.auth.token &&
+           request.auth.token.classKey != null &&
+           request.auth.token.classKey != '')
+          ? request.auth.token.classKey
+          : (userProfileExists() ? getProfileClassKey() : null);
+    }
+
+    // Safe field coalescing helpers for legacy/optional/nullable fields
+    function strOrEmpty(data, field) {
+      let val = data.get(field, '');
+      return val == null ? '' : val;
+    }
+
+    function listOrEmpty(data, field) {
+      let val = data.get(field, []);
+      return val == null ? [] : val;
+    }
+
+    function boolOrFalse(data, field) {
+      let val = data.get(field, false);
+      return val == null ? false : val;
+    }
+
+    function hasRequiredFields(data, fields) {
+      return data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(data, fields) {
+      return data.keys().hasOnly(fields);
+    }
+
+    // ===============================================================
+    // Domain Validators (Used in BOTH create and update)
+    // ===============================================================
+
+    function isValidUserProfilePayload(data, userId) {
+      return data.keys().size() <= 40 &&
+        ('role' in data) && data.role in [1, 2, 3] &&
+        (!('key' in data) || data.key == null || data.key == '' || data.key == userId) &&
+        (!('firstName' in data) || data.firstName == null || (data.firstName is string && data.firstName.size() <= 200)) &&
+        (!('lastName' in data) || data.lastName == null || (data.lastName is string && data.lastName.size() <= 200)) &&
+        (!('email' in data) || data.email == null || (data.email is string && data.email.size() <= 320)) &&
+        (!('userName' in data) || data.userName == null || (data.userName is string && data.userName.size() <= 200)) &&
+        (!('phoneNumber' in data) || data.phoneNumber == null || (data.phoneNumber is string && data.phoneNumber.size() <= 50)) &&
+        (!('birthDate' in data) || data.birthDate == null || data.birthDate is number || (data.birthDate is string && data.birthDate.size() <= 100)) &&
+        (!('classKey' in data) || data.classKey == null || (data.classKey is string && data.classKey.size() <= 128)) &&
+        (!('noteDisabilita' in data) || data.noteDisabilita == null || (data.noteDisabilita is string && data.noteDisabilita.size() <= 10000)) &&
+        (!('photoUrl' in data) || data.photoUrl == null || (data.photoUrl is string && data.photoUrl.size() <= 2048)) &&
+        (!('pdpUrl' in data) || data.pdpUrl == null || (data.pdpUrl is list && data.pdpUrl.size() <= 50)) &&
+        (!('assignedClasses' in data) || data.assignedClasses == null || (data.assignedClasses is list && data.assignedClasses.size() <= 100)) &&
+        (!('classes' in data) || data.classes == null || (data.classes is list && data.classes.size() <= 100)) &&
+        (!('finalGrades' in data) || data.finalGrades == null || (data.finalGrades is list && data.finalGrades.size() <= 200)) &&
+        (!('schoolTimeSlots' in data) || data.schoolTimeSlots == null || (data.schoolTimeSlots is list && data.schoolTimeSlots.size() <= 50)) &&
+        (!('DSA' in data) || data.DSA == null || data.DSA is bool) &&
+        (!('DVA' in data) || data.DVA == null || data.DVA is bool) &&
+        (!('BES' in data) || data.BES == null || data.BES is bool) &&
+        (!('ADHD' in data) || data.ADHD == null || data.ADHD is bool) &&
+        (!('SSHL' in data) || data.SSHL == null || data.SSHL is bool);
+    }
+
+    function isValidOwnerProfileUpdate(newData, oldData) {
+      return newData.role == oldData.role &&
+        strOrEmpty(newData, 'classKey') == strOrEmpty(oldData, 'classKey') &&
+        listOrEmpty(newData, 'assignedClasses') == listOrEmpty(oldData, 'assignedClasses') &&
+        (
+          oldData.role != 3 || (
+            listOrEmpty(newData, 'classes') == listOrEmpty(oldData, 'classes') &&
+            listOrEmpty(newData, 'finalGrades') == listOrEmpty(oldData, 'finalGrades') &&
+            boolOrFalse(newData, 'DSA') == boolOrFalse(oldData, 'DSA') &&
+            boolOrFalse(newData, 'DVA') == boolOrFalse(oldData, 'DVA') &&
+            boolOrFalse(newData, 'BES') == boolOrFalse(oldData, 'BES') &&
+            boolOrFalse(newData, 'ADHD') == boolOrFalse(oldData, 'ADHD') &&
+            boolOrFalse(newData, 'SSHL') == boolOrFalse(oldData, 'SSHL') &&
+            strOrEmpty(newData, 'noteDisabilita') == strOrEmpty(oldData, 'noteDisabilita') &&
+            listOrEmpty(newData, 'pdpUrl') == listOrEmpty(oldData, 'pdpUrl')
+          )
+        );
+    }
+
+    function isValidDevicePayload(data) {
+      return data.keys().size() <= 15 &&
+        (!('fcmToken' in data) || (data.fcmToken is string && data.fcmToken.size() <= 4096)) &&
+        (!('lastUpdate' in data) || (data.lastUpdate is string && data.lastUpdate.size() <= 100)) &&
+        (!('platform' in data) || (data.platform is string && data.platform.size() <= 50)) &&
+        (!('deviceId' in data) || (data.deviceId is string && data.deviceId.size() <= 128));
+    }
+
+    function isValidReservedStudentNote(data) {
+      return hasRequiredFields(data, ['ownerKey', 'studentKey', 'note']) &&
+        hasOnlyAllowedFields(data, ['key', 'note', 'ownerKey', 'studentKey', 'date', 'category', 'attachmentUrl']) &&
+        data.ownerKey is string && data.ownerKey.size() > 0 && data.ownerKey.size() <= 128 &&
+        data.studentKey is string && data.studentKey.size() > 0 && data.studentKey.size() <= 128 &&
+        data.note is string && data.note.size() > 0 && data.note.size() <= 10000 &&
+        (!('key' in data) || (data.key is string && data.key.size() <= 128)) &&
+        (!('date' in data) || (data.date is string && data.date.size() <= 100)) &&
+        (!('category' in data) || (data.category is string && data.category.size() <= 100)) &&
+        (!('attachmentUrl' in data) || (data.attachmentUrl is string && data.attachmentUrl.size() <= 2048));
+    }
+
+    function isValidReservedClassNote(data) {
+      return hasRequiredFields(data, ['ownerKey', 'classKey', 'note']) &&
+        hasOnlyAllowedFields(data, ['key', 'note', 'ownerKey', 'classKey', 'date']) &&
+        data.ownerKey is string && data.ownerKey.size() > 0 && data.ownerKey.size() <= 128 &&
+        data.classKey is string && data.classKey.size() > 0 && data.classKey.size() <= 128 &&
+        data.note is string && data.note.size() > 0 && data.note.size() <= 10000 &&
+        (!('key' in data) || (data.key is string && data.key.size() <= 128)) &&
+        (!('date' in data) || (data.date is string && data.date.size() <= 100));
+    }
+
+    function isValidActivity(data) {
+      return data.keys().size() <= 20 &&
+        ('classKey' in data) && data.classKey is string && data.classKey.size() > 0 && data.classKey.size() <= 128 &&
+        (!('teacherKey' in data) || (data.teacherKey is string && data.teacherKey.size() <= 128)) &&
+        (!('key' in data) || (data.key is string && data.key.size() <= 128)) &&
+        (!('title' in data) || (data.title is string && data.title.size() <= 500)) &&
+        (!('description' in data) || (data.description is string && data.description.size() <= 10000)) &&
+        (!('subjectsKey' in data) || (data.subjectsKey is string && data.subjectsKey.size() <= 128)) &&
+        (!('subjectKey' in data) || (data.subjectKey is string && data.subjectKey.size() <= 128)) &&
+        (!('date' in data) || data.date == null || data.date is timestamp || (data.date is string && data.date.size() <= 100)) &&
+        (!('dueDate' in data) || data.dueDate == null || data.dueDate is timestamp || (data.dueDate is string && data.dueDate.size() <= 100));
     }
 
     // ===============================================================
@@ -126,24 +287,64 @@ service cloud.firestore {
       );
 
       // Creazione e cancellazione permessa solo agli amministratori
-      allow create, delete: if isAdmin();
+      allow create: if isAdmin() && isValidUserProfilePayload(request.resource.data, userId);
+      allow delete: if isAdmin();
 
-      // Modifica consentita ad Admin, oppure al proprietario per campi non sensibili
-      // (vietato modificare role, classKey, assignedClasses)
-      allow update: if isAuthenticated() && (
-        isAdmin() ||
-        (
-          isOwner(userId) &&
-          request.resource.data.role == resource.data.role &&
-          (!('classKey' in resource.data) || request.resource.data.classKey == resource.data.classKey) &&
-          (!('assignedClasses' in resource.data) || request.resource.data.assignedClasses == resource.data.assignedClasses)
-        )
-      );
+      // Modifica consentita a:
+      // 1) Admin
+      // 2) Docenti SOLO sui profili Studente (role == 3), senza poter alterare il ruolo
+      // 3) Proprietario del profilo senza escalation privilegi né modifica campi scolastici riservati
+      allow update: if isAuthenticated() &&
+        isValidUserProfilePayload(request.resource.data, userId) && (
+          isAdmin() ||
+          (isTeacher() && resource.data.role == 3 && request.resource.data.role == 3) ||
+          (isOwner(userId) && isValidOwnerProfileUpdate(request.resource.data, resource.data))
+        );
 
       // Sottocollezione dispositivi FCM
       match /devices/{deviceId} {
-        allow read, write: if isOwner(userId) || isAdmin();
+        allow read, delete: if isOwner(userId) || isAdmin();
+        allow create, update: if (isOwner(userId) || isAdmin()) &&
+          isValidDevicePayload(request.resource.data);
       }
+    }
+
+    // ===============================================================
+    // Collection: reservedNotes4Student
+    // ===============================================================
+    match /reservedNotes4Student/{noteId} {
+      // Categoricamente vietata agli studenti: lettura permessa ad Admin o al Docente autore
+      allow read: if isAdmin() || (isTeacher() && resource.data.ownerKey == request.auth.uid);
+
+      allow create: if (isAdmin() || isTeacher()) &&
+        request.resource.data.ownerKey == request.auth.uid &&
+        isValidReservedStudentNote(request.resource.data);
+
+      allow update: if (isAdmin() || (isTeacher() && resource.data.ownerKey == request.auth.uid)) &&
+        request.resource.data.ownerKey == resource.data.ownerKey &&
+        request.resource.data.studentKey == resource.data.studentKey &&
+        isValidReservedStudentNote(request.resource.data);
+
+      allow delete: if isAdmin() || (isTeacher() && resource.data.ownerKey == request.auth.uid);
+    }
+
+    // ===============================================================
+    // Collection: reservedNotes4class
+    // ===============================================================
+    match /reservedNotes4class/{noteId} {
+      // Categoricamente vietata agli studenti: lettura permessa ad Admin o al Docente autore
+      allow read: if isAdmin() || (isTeacher() && resource.data.ownerKey == request.auth.uid);
+
+      allow create: if (isAdmin() || isTeacher()) &&
+        request.resource.data.ownerKey == request.auth.uid &&
+        isValidReservedClassNote(request.resource.data);
+
+      allow update: if (isAdmin() || (isTeacher() && resource.data.ownerKey == request.auth.uid)) &&
+        request.resource.data.ownerKey == resource.data.ownerKey &&
+        request.resource.data.classKey == resource.data.classKey &&
+        isValidReservedClassNote(request.resource.data);
+
+      allow delete: if isAdmin() || (isTeacher() && resource.data.ownerKey == request.auth.uid);
     }
 
     // ===============================================================
@@ -165,15 +366,44 @@ service cloud.firestore {
     // Collection: activities
     // ===============================================================
     match /activities/{activityId} {
-      // Lettura per docenti/admin o per studenti della classe dell'attività
+      // Lettura per docenti/admin o per studenti appartenenti alla specifica classe dell'attività
       allow read: if isAuthenticated() && (
         isTeacher() ||
         isAdmin() ||
-        (isStudent() && (studentClass() == null || resource.data.classKey == studentClass()))
+        (isStudent() && studentClass() != null && resource.data.classKey == studentClass())
       );
 
-      // Modifica/creazione/eliminazione permessa solo a docenti o admin
-      allow create, update, delete: if isTeacher() || isAdmin();
+      // Creazione riservata ad Admin o al Docente autore
+      allow create: if (
+        isAdmin() ||
+        (isTeacher() && ('teacherKey' in request.resource.data) && request.resource.data.teacherKey == request.auth.uid)
+      ) && isValidActivity(request.resource.data);
+
+      // Modifica riservata ad Admin o al Docente proprietario (con supporto ad attività legacy prive di teacherKey)
+      allow update: if (
+        isAdmin() ||
+        (
+          isTeacher() &&
+          (
+            (
+              strOrEmpty(resource.data, 'teacherKey') == '' &&
+              strOrEmpty(request.resource.data, 'teacherKey') in ['', request.auth.uid]
+            ) ||
+            (
+              strOrEmpty(resource.data, 'teacherKey') == request.auth.uid &&
+              strOrEmpty(request.resource.data, 'teacherKey') == request.auth.uid
+            )
+          )
+        )
+      ) && isValidActivity(request.resource.data);
+
+      // Eliminazione riservata ad Admin o al Docente proprietario (o attività legacy prive di teacherKey)
+      allow delete: if isAdmin() || (
+        isTeacher() && (
+          strOrEmpty(resource.data, 'teacherKey') == '' ||
+          resource.data.teacherKey == request.auth.uid
+        )
+      );
     }
 
     // ===============================================================

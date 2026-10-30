@@ -7,6 +7,7 @@ import { Router } from '@angular/router';
 import { Auth, reauthenticateWithCredential, EmailAuthProvider } from '@angular/fire/auth';
 import { ToasterService } from 'src/app/shared/services/toaster.service';
 import { UsersService } from 'src/app/shared/services/users.service';
+import { formatDbError } from 'src/app/shared/utils/db-error.util';
 
 /**
  * Pagina per il reset della password (cambio password da loggato o post-recovery?).
@@ -89,10 +90,20 @@ export class ResetPasswordPage implements OnInit {
     this.$users.updatePassword(user, newPassword)
       .then(() => {
         console.log('Password updated successfully');
+        this.$toaster.presentToast({
+          message: 'Password aggiornata con successo',
+          duration: 2500,
+          position: 'bottom'
+        }, 'success');
         this.router.navigate(['/dashboard']);
       })
       .catch((error: Error) => {
         console.error('Error updating password:', error);
+        this.$toaster.presentToast({
+          message: formatDbError(error, 'Errore durante l\'aggiornamento della password'),
+          duration: 4000,
+          position: 'bottom'
+        }, 'danger');
       });
   }
 }

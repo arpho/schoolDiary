@@ -26,6 +26,7 @@ import { IndicatorViewerComponent } from "src/app/shared/components/indicatorsVi
 import { UsersService } from 'src/app/shared/services/users.service';
 import { GridsService } from 'src/app/shared/services/grids/grids.service';
 import { ToasterService } from 'src/app/shared/services/toaster.service';
+import { formatDbError } from 'src/app/shared/utils/db-error.util';
 /**
  * Pagina di dialogo per la creazione o modifica di una griglia di valutazione.
  * Gestisce i dettagli della griglia (nome, descrizione) e la lista degli indicatori associati.
@@ -98,16 +99,26 @@ export class GridsdialogPage implements OnInit {
     console.log("serializzo", grid.serialize())
     if (this.gridKey) {
       this.$grids.updateGrid(this.gridKey, grid).then(() => {
-        this.$toaster.showToast({ message: "Griglia aggiornata", duration: 2000, position: "bottom" });
+        this.$toaster.showToast({ message: "Griglia aggiornata con successo", duration: 2500, position: "bottom" }, 'success');
       }).catch((error) => {
-        this.$toaster.showToast({ message: "Errore aggiornamento griglia", duration: 2000, position: "bottom" });
+        console.error("Errore aggiornamento griglia:", error);
+        this.$toaster.showToast({
+          message: formatDbError(error, "Errore durante l'aggiornamento della griglia"),
+          duration: 4000,
+          position: "bottom"
+        }, 'danger');
       })
     }
     else {
       this.$grids.addGrid(grid).then(() => {
-        this.$toaster.showToast({ message: "Griglia salvata", duration: 2000, position: "bottom" });
+        this.$toaster.showToast({ message: "Griglia salvata con successo", duration: 2500, position: "bottom" }, 'success');
       }).catch((error) => {
-        this.$toaster.showToast({ message: "Errore salvataggio griglia", duration: 2000, position: "bottom" });
+        console.error("Errore salvataggio griglia:", error);
+        this.$toaster.showToast({
+          message: formatDbError(error, "Errore durante il salvataggio della griglia"),
+          duration: 4000,
+          position: "bottom"
+        }, 'danger');
       })
     }
 

@@ -14,6 +14,7 @@ import { addIcons } from 'ionicons';
 import { calendar, mic, documentText, book, people, chatbubbles, calendarOutline, trashOutline, createOutline, add, save } from 'ionicons/icons';
 import { AgendaEventInputComponent } from 'src/app/shared/components/agenda-event-input/agenda-event-input.component';
 import { ToasterService } from 'src/app/shared/services/toaster.service';
+import { formatDbError } from 'src/app/shared/utils/db-error.util';
 
 @Component({
   selector: 'app-interrogations4user',
@@ -147,10 +148,14 @@ export class Interrogations4userPage implements OnInit, OnDestroy {
             if (event.key) {
               try {
                 await this.agendaService.deleteEvent(event.key);
-                this.toaster.showToast({ message: 'Interrogazione eliminata', duration: 2000, position: 'top' }, 'success');
+                this.toaster.showToast({ message: 'Interrogazione eliminata con successo', duration: 2500, position: 'top' }, 'success');
               } catch (error) {
                 console.error('Error deleting event:', error);
-                this.toaster.showToast({ message: 'Errore durante l\'eliminazione', duration: 2000, position: 'top' }, 'danger');
+                this.toaster.showToast({
+                  message: formatDbError(error, 'Errore durante l\'eliminazione dell\'interrogazione'),
+                  duration: 4000,
+                  position: 'top'
+                }, 'danger');
               }
             }
           }

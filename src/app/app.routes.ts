@@ -74,7 +74,7 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/users/user-dialog/user-dialog.page').then(m => m.UserDialogPage),
     canActivate: [authGuard, roleGuard],
     canDeactivate: [pendingChangesGuard],
-    data: { roles: [UsersRole.ADMIN] }
+    data: { roles: [UsersRole.ADMIN, UsersRole.TEACHER] }
   },
   {
     path: 'classes-selector',

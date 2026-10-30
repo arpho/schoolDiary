@@ -9,6 +9,8 @@ import { QueryCondition } from 'src/app/shared/models/queryCondition';
 import { TimetableToastUiComponent } from './components/timetable-toast-ui/timetable-toast-ui.component';
 import { TimeslotDialogComponent } from './components/timeslot-dialog/timeslot-dialog.component';
 import { AgendaService } from 'src/app/shared/services/agenda.service';
+import { ToasterService } from 'src/app/shared/services/toaster.service';
+import { formatDbError } from 'src/app/shared/utils/db-error.util';
 import { AgendaEvent } from '../agenda/models/agendaEvent';
 import { addIcons } from 'ionicons';
 import { add, trash } from 'ionicons/icons';
@@ -34,6 +36,7 @@ export class TimetablePage implements OnInit, OnDestroy {
   private unsubscribeAgenda: (() => void) | null = null;
   private modalController = inject(ModalController);
   private alertController = inject(AlertController);
+  private toaster = inject(ToasterService);
   private dateRangeTimeout: any;
 
   constructor() {
@@ -136,26 +139,68 @@ export class TimetablePage implements OnInit, OnDestroy {
       }
     });
 
-    modal.onDidDismiss().then((result) => {
+    modal.onDidDismiss().then(async (result) => {
       if (result.role === 'confirm' && result.data) {
         const newSlot = result.data as TimetableModel;
-        
+
         if (item && item.key) {
           // Update existing item
           newSlot.setKey(item.key);
           newSlot.teacherKey = item.teacherKey; // Preserve teacher key
-          this.timetableService.updateTimetableItem(newSlot);
+          try {
+            await this.timetableService.updateTimetableItem(newSlot);
+            await this.toaster.presentToast({
+              message: 'Fascia oraria aggiornata con successo',
+              duration: 2500,
+              position: 'bottom'
+            }, 'success');
+          } catch (error) {
+            console.error('Errore aggiornamento fascia oraria:', error);
+            await this.toaster.presentToast({
+              message: formatDbError(error, 'Errore durante l\'aggiornamento della fascia oraria'),
+              duration: 4000,
+              position: 'bottom'
+            }, 'danger');
+          }
         } else {
           // Create new item
-          this.usersService.getLoggedUser().then(user => {
-            if (user && user.key) {
-              newSlot.teacherKey = user.key;
-              this.timetableService.createTimetableItem(newSlot);
+          try {
+            const user = await this.usersService.getLoggedUser();
+            if (!user?.key) {
+              throw new Error('Utente non autenticato');
             }
-          });
+            newSlot.teacherKey = user.key;
+            await this.timetableService.createTimetableItem(newSlot);
+            await this.toaster.presentToast({
+              message: 'Fascia oraria aggiunta con successo',
+              duration: 2500,
+              position: 'bottom'
+            }, 'success');
+          } catch (error) {
+            console.error('Errore creazione fascia oraria:', error);
+            await this.toaster.presentToast({
+              message: formatDbError(error, 'Errore durante la creazione della fascia oraria'),
+              duration: 4000,
+              position: 'bottom'
+            }, 'danger');
+          }
         }
       } else if (result.role === 'delete' && item && item.key) {
-        this.timetableService.deleteTimetableItem(item.key);
+        try {
+          await this.timetableService.deleteTimetableItem(item.key);
+          await this.toaster.presentToast({
+            message: 'Fascia oraria eliminata con successo',
+            duration: 2500,
+            position: 'bottom'
+          }, 'success');
+        } catch (error) {
+          console.error('Errore eliminazione fascia oraria:', error);
+          await this.toaster.presentToast({
+            message: formatDbError(error, 'Errore durante l\'eliminazione della fascia oraria'),
+            duration: 4000,
+            position: 'bottom'
+          }, 'danger');
+        }
       }
     });
 
@@ -174,14 +219,25 @@ export class TimetablePage implements OnInit, OnDestroy {
         {
           text: 'Elimina tutto',
           role: 'destructive',
-          handler: () => {
+          handler: async () => {
             const currentTimetable = this.timetable();
             if (currentTimetable.length > 0) {
-              Promise.all(currentTimetable.map(item => this.timetableService.deleteTimetableItem(item.key))).then(() => {
+              try {
+                await Promise.all(currentTimetable.map(item => this.timetableService.deleteTimetableItem(item.key)));
                 console.log('Timetable cleared');
-              }).catch(err => {
+                await this.toaster.presentToast({
+                  message: 'Orario svuotato con successo',
+                  duration: 2500,
+                  position: 'bottom'
+                }, 'success');
+              } catch (err) {
                 console.error('Error clearing timetable', err);
-              });
+                await this.toaster.presentToast({
+                  message: formatDbError(err, 'Errore durante lo svuotamento dell\'orario'),
+                  duration: 4000,
+                  position: 'bottom'
+                }, 'danger');
+              }
             }
           }
         }

@@ -7,6 +7,7 @@ import { RouterModule } from '@angular/router';
 import { UsersService } from 'src/app/shared/services/users.service';
 import { UserModel } from 'src/app/shared/models/userModel';
 import { ToasterService } from 'src/app/shared/services/toaster.service';
+import { formatDbError } from 'src/app/shared/utils/db-error.util';
 import { addIcons } from 'ionicons';
 import { personOutline, mailOutline, lockClosedOutline, personAddOutline } from 'ionicons/icons';
 
@@ -99,9 +100,17 @@ export class SignupPage {
     console.log("creating user", user);
 
     this.service.signupUser(user).then(() => {
-      this.toaster.presentToast({ message: 'User created successfully', position: 'top' });
+      this.toaster.presentToast({
+        message: 'Registrazione completata con successo',
+        duration: 2500,
+        position: 'top'
+      }, 'success');
     }).catch((error) => {
-      this.toaster.presentToast({ message: String(error.message), position: 'top' });
+      this.toaster.presentToast({
+        message: formatDbError(error, 'Errore durante la registrazione'),
+        duration: 4000,
+        position: 'top'
+      }, 'danger');
     });
   }
 }

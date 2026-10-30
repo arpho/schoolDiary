@@ -4,6 +4,7 @@ import { form, schema, required, email, FormField, FormRoot } from '@angular/for
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { UsersService } from '../../../shared/services/users.service';
 import { ToasterService } from '../../../shared/services/toaster.service';
+import { formatDbError } from '../../../shared/utils/db-error.util';
 import { IonContent, IonHeader, IonTitle, IonToolbar, IonItem, IonInput, IonButton, IonCard, IonCardContent, IonIcon, IonText } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
 import { mailOutline, personOutline } from 'ionicons/icons';
@@ -58,25 +59,25 @@ export class RecoverPasswordPage implements OnInit {
       try {
         const success = await this.usersService.sendPasswordRecoverEmail(email);
         if (success) {
-          this.toaster.showToast({
+          this.toaster.presentToast({
             message: 'Email di recupero inviata con successo! Controlla la tua casella di posta.',
             duration: 3000,
             position: 'bottom'
-          });
+          }, 'success');
           this.recoverForm().reset();
         } else {
-          this.toaster.showToast({
-            message: "Errore durante l'invio dell'email di recupero.",
-            duration: 3000,
+          this.toaster.presentToast({
+            message: "Errore durante l'invio dell'email di recupero: verifica l'indirizzo inserito e riprova.",
+            duration: 4000,
             position: 'bottom'
-          });
+          }, 'danger');
         }
       } catch (error) {
-        this.toaster.showToast({
-          message: 'Si è verificato un errore. Riprova più tardi.',
-          duration: 3000,
+        this.toaster.presentToast({
+          message: formatDbError(error, "Errore durante l'invio dell'email di recupero"),
+          duration: 4000,
           position: 'bottom'
-        });
+        }, 'danger');
       }
     }
   }
