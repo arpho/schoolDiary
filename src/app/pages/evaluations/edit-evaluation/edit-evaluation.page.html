@@ -3,7 +3,12 @@
     <ion-buttons slot="start">
       <ion-back-button [defaultHref]="'/evaluations'" text="Indietro"></ion-back-button>
     </ion-buttons>
-    <ion-title align="center">{{title()}}</ion-title>
+    <ion-title align="center">
+      {{title()}}
+      @if (student().lastName || student().firstName) {
+        — <app-student-disability-popup [student]="student()"></app-student-disability-popup>
+      }
+    </ion-title>
   </ion-toolbar>
 </ion-header>
 

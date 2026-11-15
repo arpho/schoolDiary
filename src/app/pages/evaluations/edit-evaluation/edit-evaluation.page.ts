@@ -47,6 +47,7 @@ import { addIcons } from 'ionicons';
 import { saveOutline, add, trash, link } from 'ionicons/icons';
 import { DocumentModel } from '../../classes/models/documentModel';
 import { HasUnsavedChanges } from 'src/app/shared/guards/pending-changes.guard';
+import { StudentDisabilityPopupComponent } from 'src/app/shared/components/student-disability-popup/student-disability-popup.component';
 /**
  * Pagina per la modifica di una valutazione esistente.
  * Carica i dati della valutazione, permette di modificarli e salvare le modifiche.
@@ -81,7 +82,8 @@ import { HasUnsavedChanges } from 'src/app/shared/guards/pending-changes.guard';
     IonItemDivider,
     IonButtons,
     FormField,
-    FormRoot
+    FormRoot,
+    StudentDisabilityPopupComponent
 ]
 })
 export class EditEvaluationPage implements OnInit, HasUnsavedChanges {
@@ -265,6 +267,12 @@ export class EditEvaluationPage implements OnInit, HasUnsavedChanges {
         this.classKey.set(evaluation.classKey || '');
         this.teacherKey.set(evaluation.teacherKey || '');
         this.studentKey.set(evaluation.studentKey || '');
+        if (evaluation.studentKey) {
+          const loadedStudent = await this.$users.fetchUserOnCache(evaluation.studentKey);
+          if (loadedStudent) {
+            this.student.set(loadedStudent instanceof UserModel ? loadedStudent : new UserModel(loadedStudent));
+          }
+        }
         this.grid.set(evaluation.grid || new Grids());
         this.initialGridSnapshot = JSON.stringify(this.getSelectedGrid());
 

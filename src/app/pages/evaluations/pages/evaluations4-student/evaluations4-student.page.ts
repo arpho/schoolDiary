@@ -7,6 +7,7 @@ import { UserModel } from 'src/app/shared/models/userModel';
 import { inject } from '@angular/core';
 import { UsersService } from 'src/app/shared/services/users.service';
 import { Evaluation4StudentComponent } from "src/app/pages/users/components/evaluation4-student/evaluation4-student.component";
+import { StudentDisabilityPopupComponent } from 'src/app/shared/components/student-disability-popup/student-disability-popup.component';
 /**
  * Pagina per visualizzare le valutazioni specifiche di uno studente.
  * Utilizza il componente `Evaluation4StudentComponent` per la visualizzazione dettagliata.
@@ -30,7 +31,8 @@ import { chevronBack, chevronForward, peopleOutline } from 'ionicons/icons';
     IonBackButton,
     IonButtons,
     IonButton,
-    IonIcon
+    IonIcon,
+    StudentDisabilityPopupComponent
 ]
 })
 export class Evaluations4StudentPage implements OnInit {

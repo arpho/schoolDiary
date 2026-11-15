@@ -1,0 +1,109 @@
+<span class="student-disability-popup-wrapper">
+  <button
+    #triggerBtn
+    type="button"
+    class="student-name-trigger"
+    [class.has-disability-info]="hasAnyDisabilityInfo()"
+    [style.anchor-name]="anchorName"
+    [attr.interestfor]="popoverId"
+    [attr.aria-describedby]="popoverId"
+    (mouseenter)="openPopup()"
+    (mouseleave)="scheduleClosePopup()"
+    (focus)="openPopup()"
+    (blur)="scheduleClosePopup()"
+    (click)="openPopup()">
+    <span class="student-name-text">{{ fullName() }}</span>
+    <ion-icon
+      name="accessibility-outline"
+      class="trigger-indicator-icon"
+      aria-hidden="true">
+    </ion-icon>
+  </button>
+
+  <!-- MANDATORY: popover="hint" so it light-dismisses without closing unrelated auto/manual popovers -->
+  <div
+    #popoverEl
+    [id]="popoverId"
+    popover="hint"
+    role="tooltip"
+    class="disability-hover-popup"
+    [class.is-open]="isOpen()"
+    [style.position-anchor]="anchorName"
+    [style.--popup-top]="popupTop()"
+    [style.--popup-left]="popupLeft()"
+    (mouseenter)="cancelScheduledClose()"
+    (mouseleave)="scheduleClosePopup()">
+    <div class="popup-header">
+      <ion-icon name="accessibility-outline" class="popup-header-icon" aria-hidden="true"></ion-icon>
+      <div class="popup-header-titles">
+        <span class="popup-title">Disabilità &amp; Bisogni Speciali</span>
+        @if (fullName()) {
+          <span class="popup-subtitle">{{ fullName() }}</span>
+        }
+      </div>
+    </div>
+
+    <div class="popup-body">
+      @if (hasAnyDisabilityInfo() && (isSummarizing() || aiSummary())) {
+        <div class="ai-summary-box" aria-live="polite">
+          <div class="ai-summary-header">
+            <ion-icon name="sparkles-outline" class="ai-sparkles-icon" aria-hidden="true"></ion-icon>
+            <span>Sintesi IA</span>
+          </div>
+          @if (isSummarizing()) {
+            <p class="ai-summary-loading">Generazione sintesi IA in corso...</p>
+          } @else if (aiSummary()) {
+            <p class="ai-summary-content">{{ aiSummary() }}</p>
+          }
+        </div>
+      }
+
+      @if (activeFlags().length > 0) {
+        <div class="active-flags-list">
+          @for (flag of activeFlags(); track flag.code) {
+            <div class="flag-badge" [ngClass]="flag.cssClass">
+              <span class="flag-dot"></span>
+              <span class="flag-code">{{ flag.label }}</span>
+              <span class="flag-desc">{{ flag.description }}</span>
+            </div>
+          }
+        </div>
+      } @else {
+        <div class="no-flags-msg">
+          <ion-icon name="information-circle-outline" aria-hidden="true"></ion-icon>
+          <span>Nessuna certificazione attiva (DVA, DSA, BES, ADHD, SSHL)</span>
+        </div>
+      }
+
+      @if (noteDisabilita()) {
+        <div class="note-box">
+          <div class="section-label">Note disabilità</div>
+          <p class="note-content">{{ noteDisabilita() }}</p>
+        </div>
+      }
+
+      @if (pdpDocuments().length > 0) {
+        <div class="pdp-box">
+          <div class="section-label">
+            <ion-icon name="document-text-outline" aria-hidden="true"></ion-icon>
+            <span>Documenti PDP ({{ pdpDocuments().length }})</span>
+          </div>
+          <ul class="pdp-links">
+            @for (doc of pdpDocuments(); track $index) {
+              <li>
+                @if (doc.path) {
+                  <a [href]="doc.path" target="_blank" rel="noopener noreferrer" class="pdp-link">
+                    <span>{{ doc.descrizione || 'Documento PDP' }}</span>
+                    <ion-icon name="open-outline" aria-hidden="true"></ion-icon>
+                  </a>
+                } @else {
+                  <span class="pdp-text">{{ doc.descrizione }}</span>
+                }
+              </li>
+            }
+          </ul>
+        </div>
+      }
+    </div>
+  </div>
+</span>

@@ -10,7 +10,9 @@
   </ion-buttons>
 
   <ion-toolbar>
-    <ion-title align="center">Valutazioni per lo studente {{student().lastName}} {{student().firstName}}</ion-title>
+    <ion-title align="center">
+      Valutazioni per lo studente <app-student-disability-popup [student]="student()"></app-student-disability-popup>
+    </ion-title>
 
     @if (classKey) {
       <ion-buttons slot="end">

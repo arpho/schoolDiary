@@ -45,6 +45,7 @@ import { ClasseModel } from 'src/app/pages/classes/models/classModel';
 import { ClassiService } from 'src/app/pages/classes/services/classi.service';
 import { SubjectModel } from 'src/app/pages/subjects-list/models/subjectModel';
 import { UnsubscribeService } from 'src/app/shared/services/unsubscribe.service';
+import { StudentDisabilityPopupComponent } from 'src/app/shared/components/student-disability-popup/student-disability-popup.component';
 /**
  * Componente per la creazione di una nuova valutazione.
  * Permette di selezionare materia, attività, griglia e compilare i voti.
@@ -78,7 +79,8 @@ import { UnsubscribeService } from 'src/app/shared/services/unsubscribe.service'
     IonIcon,
     IonBackButton,
     IonNote,
-    EvaluateGridComponent
+    EvaluateGridComponent,
+    StudentDisabilityPopupComponent
   ],
   providers: [UnsubscribeService]
 })
