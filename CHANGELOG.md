@@ -2,6 +2,13 @@
 
 Tutte le modifiche di rilievo apportate a questo progetto saranno documentate in questo file.
 
+## [3.6.0] - 2026-11-15
+
+### Aggiunto
+- **Popup Disabilità Studente nelle Valutazioni**: Passando il mouse sul nome dello studente nell'intestazione delle pagine di valutazione (`evaluation4pages`, `evaluations4-student`, `edit-evaluation`) viene mostrato un popup contestuale con i badge di tutela (DVA, DSA, BES, ADHD, SSHL), le note sulla disabilità e i link diretti ai documenti PDP.
+- **Sintesi IA Indicazioni Didattiche**: Integrato `StudentDisabilityAiSummaryService` (basato su Firebase AI Logic e Gemini) nel popup disabilità per generare automaticamente un riepilogo puntuale delle misure compensative, dispensative e degli accorgimenti valutativi, con caching multi-livello (`Map` + `sessionStorage`) e fallback locale immediato.
+- **Temi Pastello e Selettore Colori di Accento**: Ripristinati da `wodlog` i 6 temi cromatici pastello con mesh gradient e superfici glassmorphism (`Indaco Predefinito`, `🌊 Oceano`, `🌲 Foresta`, `🌅 Tramonto`, `🌸 Rosa Antico`, `🪨 Ardesia`), completi di varianti chiare e scure e selettore dedicato nelle Impostazioni (`ThemeService` e `SettingsPage`).
+
 ## [3.5.3] - 2026-10-30
 
 ### Aggiunto
