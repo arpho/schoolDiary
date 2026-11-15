@@ -85,7 +85,8 @@
   border-radius: 12px;
   transition: transform 0.2s ease, box-shadow 0.2s ease;
   overflow: hidden;
-  background: var(--ion-background-color);
+  background: var(--ion-card-background, rgba(255, 255, 255, 0.65));
+  --background: var(--ion-card-background, rgba(255, 255, 255, 0.65));
 
   &:active {
     transform: translateY(2px);

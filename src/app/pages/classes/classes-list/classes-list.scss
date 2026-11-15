@@ -1,7 +1,7 @@
 /* Stili per la pagina Classes List */
 
 ion-content {
-  --background: var(--ion-background-color, #f4f5f8);
+  --background: transparent;
 }
 
 ion-grid {
@@ -17,7 +17,9 @@ ion-grid {
   margin: 8px;
   transition: transform 0.2s ease, box-shadow 0.2s ease;
   overflow: hidden;
-  background: white;
+  background: var(--ion-card-background, rgba(255, 255, 255, 0.65));
+  --background: var(--ion-card-background, rgba(255, 255, 255, 0.65));
+  border: 1px solid var(--glass-border, rgba(255, 255, 255, 0.4));
   height: 100%;
   display: flex;
   flex-direction: column;
@@ -34,8 +36,8 @@ ion-grid {
     flex-direction: column;
     justify-content: center;
     align-items: center;
-    color: white;
-    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+    color: #1e293b;
+    text-shadow: 0 1px 2px rgba(255, 255, 255, 0.6);
     position: relative;
     padding: 16px;
 
