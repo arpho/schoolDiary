@@ -2,6 +2,15 @@
 
 Tutte le modifiche di rilievo apportate a questo progetto saranno documentate in questo file.
 
+## [3.6.1] - 2026-11-16
+
+### Modificato
+- **Persistenza e Aggiornamento Automatico Sintesi IA Disabilità**: Il riassunto IA sulla disabilità (`riassuntoDisabilita`) viene ora generato e salvato direttamente sul profilo dello studente in Firestore ad ogni modifica nel tab "Disabilità & PDP" (`UserDialogPage`), con anteprima dedicata e pulsante di rigenerazione manuale nel tab stesso.
+- **Regole di Sicurezza Firestore (`userProfiles`)**: Aggiunta la validazione del campo `riassuntoDisabilita` (`<= 5000` caratteri) per consentirne la scrittura a docenti e amministratori sui profili studente, impedendone la modifica da parte degli studenti.
+
+### Risolto
+- **Allineamento Dati Disabilità e Cache Utenti nelle Valutazioni**: Sincronizzate le cache in memoria (`usersCache` e `usersOnCache` in `UsersService`) ad ogni aggiornamento o caricamento del profilo, aggiunto il ricaricamento del profilo in `ionViewWillEnter` nelle pagine di valutazione e corretta la propagazione del flag `SSHL` nel tab Disabilità.
+
 ## [3.6.0] - 2026-11-15
 
 ### Aggiunto

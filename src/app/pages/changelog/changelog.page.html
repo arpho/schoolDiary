@@ -6,6 +6,46 @@
 
 <ion-content [fullscreen]="true" class="ion-padding">
   <div class="changelog-container">
+    <!-- Version 3.6.1 -->
+    <ion-card>
+      <ion-card-header>
+        <div class="header-status">
+          <ion-badge color="success">v3.6.1</ion-badge>
+          <span class="version-date">16 Novembre 2026</span>
+        </div>
+        <ion-card-title>Persistenza su DB e Aggiornamento Automatico Sintesi IA Disabilità</ion-card-title>
+      </ion-card-header>
+      <ion-card-content>
+        <p>Il riassunto IA sulla disabilità dello studente viene ora generato e salvato su Firestore ad ogni variazione nel tab Disabilità &amp; PDP, garantendo dati sempre allineati e lettura istantanea nel popup delle valutazioni.</p>
+
+        <ion-list lines="full">
+          <ion-item>
+            <ion-icon name="sparkles-outline" slot="start" color="primary"></ion-icon>
+            <ion-label>
+              <h3>Rigenerazione e Salvataggio nel Tab Disabilità &amp; PDP</h3>
+              <p>Ogni modifica a certificazioni (DVA, DSA, BES, ADHD, SSHL), note o documenti PDP rigenera automaticamente la sintesi IA e la salva nel campo <code>riassuntoDisabilita</code> del profilo studente, con anteprima e pulsante di rigenerazione manuale nel tab.</p>
+            </ion-label>
+          </ion-item>
+
+          <ion-item>
+            <ion-icon name="refresh-outline" slot="start" color="secondary"></ion-icon>
+            <ion-label>
+              <h3>Allineamento Cache Utenti e Refresh Pagine Valutazione</h3>
+              <p>Sincronizzate le cache di <code>UsersService</code> dopo ogni salvataggio e introdotto il refresh automatico del profilo studente al rientro nelle pagine di valutazione (<code>ionViewWillEnter</code>), più fix del salvataggio del flag <code>SSHL</code>.</p>
+            </ion-label>
+          </ion-item>
+
+          <ion-item>
+            <ion-icon name="shield-checkmark-outline" slot="start" color="success"></ion-icon>
+            <ion-label>
+              <h3>Aggiornamento Regole Firestore</h3>
+              <p>Estese le regole di sicurezza di <code>userProfiles</code> per validare il campo <code>riassuntoDisabilita</code> scritto da docenti e amministratori, proteggendolo da modifiche non autorizzate lato studente.</p>
+            </ion-label>
+          </ion-item>
+        </ion-list>
+      </ion-card-content>
+    </ion-card>
+
     <!-- Version 3.6.0 -->
     <ion-card>
       <ion-card-header>
