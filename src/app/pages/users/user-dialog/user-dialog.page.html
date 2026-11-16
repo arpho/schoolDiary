@@ -52,9 +52,13 @@
           [dsa]="user().DSA"
           [bes]="user().BES"
           [adhd]="user().ADHD"
+          [sslhl]="user().SSHL"
           [noteDisabilita]="user().noteDisabilita"
+          [riassuntoDisabilita]="user().riassuntoDisabilita"
+          [isGeneratingSummary]="isGeneratingDisabilitySummary()"
           [pdpList]="user().pdpUrl"
-          (dataChanged)="onDisabilityChanged($event)">
+          (dataChanged)="onDisabilityChanged($event)"
+          (regenerateSummary)="onRegenerateDisabilitySummary()">
         </app-student-disability>
       }
 

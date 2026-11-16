@@ -31,6 +31,7 @@ export class StudentDisabilityAiSummaryService {
       ADHD: !!student.ADHD,
       SSHL: !!student.SSHL,
       note: (student.noteDisabilita || '').trim(),
+      riassunto: (student.riassuntoDisabilita || '').trim(),
       pdp: pdpDescriptions
     });
 
@@ -38,9 +39,16 @@ export class StudentDisabilityAiSummaryService {
   }
 
   /**
-   * Restituisce il riassunto già presente in cache (memoria o sessionStorage), se disponibile.
+   * Restituisce il riassunto salvato sul profilo studente (DB) oppure presente in cache locale.
    */
   getCachedSummary(student: UserModel | null | undefined): string | null {
+    if (!student || !this.hasDisabilityData(student)) return null;
+
+    const savedOnProfile = (student.riassuntoDisabilita || '').trim();
+    if (savedOnProfile) {
+      return savedOnProfile;
+    }
+
     const cacheKey = this.buildCacheKey(student);
     if (!cacheKey) return null;
 
@@ -65,11 +73,39 @@ export class StudentDisabilityAiSummaryService {
   }
 
   /**
-   * Genera (o recupera dalla cache) un riassunto sintetico in italiano con Firebase AI Logic (Gemini).
+   * Forza la rigenerazione del riassunto tramite IA (o fallback locale) ignorando la cache.
+   * Da invocare ogni volta che vengono variati i dati nel tab Disabilità & PDP prima di salvarli su Firestore.
+   */
+  async generateFreshSummary(student: UserModel | null | undefined): Promise<string> {
+    if (!student || !this.hasDisabilityData(student)) {
+      return '';
+    }
+
+    const studentWithoutOldSummary = new UserModel({
+      ...student,
+      riassuntoDisabilita: ''
+    });
+    const cacheKey = this.buildCacheKey(studentWithoutOldSummary);
+
+    const requestPromise = this.generateSummaryInternal(studentWithoutOldSummary, cacheKey).finally(() => {
+      this.inFlightRequests.delete(cacheKey);
+    });
+
+    this.inFlightRequests.set(cacheKey, requestPromise);
+    return requestPromise;
+  }
+
+  /**
+   * Restituisce il riassunto salvato sul DB (o in cache) oppure lo genera se mancante.
    */
   async summarizeStudentDisability(student: UserModel | null | undefined): Promise<string> {
     if (!student || !this.hasDisabilityData(student)) {
       return '';
+    }
+
+    const savedOnProfile = (student.riassuntoDisabilita || '').trim();
+    if (savedOnProfile) {
+      return savedOnProfile;
     }
 
     const cached = this.getCachedSummary(student);

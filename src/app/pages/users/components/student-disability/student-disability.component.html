@@ -48,6 +48,30 @@
     (ionChange)="onNoteChange($event.detail.value ?? '')">
   </ion-textarea>
 
+  <!-- ─── SINTESI IA (AGGIORNATA AUTOMATICAMENTE AL SALVATAGGIO) ── -->
+  <div class="section-title ai-summary-title">
+    <ion-icon name="sparkles-outline"></ion-icon>
+    <span>Sintesi IA per Valutazioni</span>
+    <ion-button
+      fill="clear"
+      size="small"
+      (click)="regenerateSummary.emit()"
+      [disabled]="isGeneratingSummary()"
+      title="Rigenera sintesi IA">
+      <ion-icon name="refresh-outline" slot="icon-only"></ion-icon>
+    </ion-button>
+  </div>
+
+  <div class="ai-summary-card">
+    @if (isGeneratingSummary()) {
+      <p class="ai-summary-loading">Elaborazione e salvataggio sintesi IA in corso...</p>
+    } @else if (riassuntoDisabilita()) {
+      <p class="ai-summary-text">{{ riassuntoDisabilita() }}</p>
+    } @else {
+      <p class="ai-summary-empty">Nessun riassunto generato. Viene creato e salvato automaticamente quando imposti badge, note o documenti PDP.</p>
+    }
+  </div>
+
   <!-- ─── DOCUMENTI PDP ──────────────────────────────────── -->
   <div class="section-title pdp-title">
     <ion-icon name="document-text-outline"></ion-icon>

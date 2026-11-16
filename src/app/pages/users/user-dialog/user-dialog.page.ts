@@ -31,6 +31,7 @@ import { UserGeneralities2Component } from '../components/user-generalities2/use
 import { StudentAvatarComponent } from '../components/student-avatar/student-avatar.component';
 import { StudentDisabilityComponent } from '../components/student-disability/student-disability.component';
 import { DisabilityData } from '../components/student-disability/student-disability.component';
+import { StudentDisabilityAiSummaryService } from 'src/app/shared/services/student-disability-ai-summary.service';
 import { HasUnsavedChanges } from 'src/app/shared/guards/pending-changes.guard';
 import { addIcons } from 'ionicons';
 import { personOutline, sparklesOutline, documentTextOutline, menu, close, accessibilityOutline } from 'ionicons/icons';
@@ -112,34 +113,86 @@ export class UserDialogPage implements OnInit, HasUnsavedChanges {
 
   /** Timer per debounce del salvataggio disabilità */
   private _disabilitySaveTimer: ReturnType<typeof setTimeout> | null = null;
+  private _summaryGenerationVersion = 0;
+  isGeneratingDisabilitySummary = signal<boolean>(false);
 
-  /** Aggiorna i dati disabilità + PDP quando il sotto-componente emette */
+  /** Aggiorna i dati disabilità + PDP quando il sotto-componente emette e rigenera il riassunto IA */
   onDisabilityChanged(data: DisabilityData) {
-    const updated = new UserModel({
+    const draft = new UserModel({
       ...this.user(),
-      DVA:  data.DVA,
-      DSA:  data.DSA,
-      BES:  data.BES,
+      DVA: data.DVA,
+      DSA: data.DSA,
+      BES: data.BES,
       ADHD: data.ADHD,
+      SSHL: data.SSHL,
       noteDisabilita: data.noteDisabilita,
       pdpUrl: data.pdpUrl
     });
-    this.user.set(updated);
-    // Persistere su Firestore con debounce (evita scritture eccessive durante la digitazione)
-    if (updated.key) {
+
+    const provisionalSummary = this.aiSummaryService.hasDisabilityData(draft)
+      ? this.aiSummaryService.buildLocalFallbackSummary(draft)
+      : '';
+    draft.riassuntoDisabilita = provisionalSummary;
+
+    this.user.set(draft);
+
+    // Persistere su Firestore con debounce e rigenerare il riassunto IA
+    if (draft.key) {
       if (this._disabilitySaveTimer) clearTimeout(this._disabilitySaveTimer);
       this._disabilitySaveTimer = setTimeout(() => {
-        this.$users.updateUser(updated.key, updated)
-          .then(() => this.toaster.presentToast({ message: 'Dati salvati', duration: 1500, position: 'bottom' }, 'success'))
-          .catch(e => {
-            console.error('Errore salvataggio dati disabilità:', e);
-            this.toaster.presentToast({
-              message: formatDbError(e, 'Errore durante il salvataggio dei dati BES/PDP'),
-              duration: 4000,
-              position: 'bottom'
-            }, 'danger');
-          });
+        this._disabilitySaveTimer = null;
+        void this.saveDisabilityAndGenerateSummary(this.user());
       }, 800);
+    }
+  }
+
+  /** Forza la rigenerazione manuale del riassunto IA nel tab Disabilità */
+  onRegenerateDisabilitySummary() {
+    if (this._disabilitySaveTimer) {
+      clearTimeout(this._disabilitySaveTimer);
+      this._disabilitySaveTimer = null;
+    }
+    void this.saveDisabilityAndGenerateSummary(this.user());
+  }
+
+  private async saveDisabilityAndGenerateSummary(snapshotUser: UserModel): Promise<void> {
+    if (!snapshotUser?.key) return;
+    const version = ++this._summaryGenerationVersion;
+    const hasData = this.aiSummaryService.hasDisabilityData(snapshotUser);
+
+    this.isGeneratingDisabilitySummary.set(hasData);
+
+    try {
+      // 1. Salva subito i dati aggiornati (con il riassunto provvisorio o vuoto) su Firestore
+      await this.$users.updateUser(snapshotUser.key, snapshotUser);
+
+      // 2. Se sono presenti dati sulla disabilità, genera la sintesi IA con Gemini e aggiorna il DB
+      if (hasData) {
+        const aiSummary = await this.aiSummaryService.generateFreshSummary(snapshotUser);
+        if (version === this._summaryGenerationVersion && aiSummary) {
+          const updatedWithAi = new UserModel({
+            ...this.user(),
+            riassuntoDisabilita: aiSummary
+          });
+          this.user.set(updatedWithAi);
+          await this.$users.updateUser(updatedWithAi.key, updatedWithAi);
+        }
+      }
+
+      if (version === this._summaryGenerationVersion) {
+        this.toaster.presentToast({ message: 'Dati disabilità e sintesi IA salvati', duration: 1500, position: 'bottom' }, 'success');
+      }
+    } catch (e) {
+      console.error('Errore salvataggio dati disabilità:', e);
+      this.toaster.presentToast({
+        message: formatDbError(e, 'Errore durante il salvataggio dei dati BES/PDP'),
+        duration: 4000,
+        position: 'bottom'
+      }, 'danger');
+    } finally {
+      if (version === this._summaryGenerationVersion) {
+        this.isGeneratingDisabilitySummary.set(false);
+      }
     }
   }
 
@@ -190,7 +243,8 @@ export class UserDialogPage implements OnInit, HasUnsavedChanges {
     private readonly toaster: ToasterService,
     private readonly router: Router,
     private readonly modalCtrl: ModalController,
-    private readonly alertCtrl: AlertController
+    private readonly alertCtrl: AlertController,
+    private readonly aiSummaryService: StudentDisabilityAiSummaryService
   ) {
     addIcons({
       'person': personOutline,
@@ -254,6 +308,11 @@ export class UserDialogPage implements OnInit, HasUnsavedChanges {
   }
 
   async dismiss() {
+    if (this._disabilitySaveTimer) {
+      clearTimeout(this._disabilitySaveTimer);
+      this._disabilitySaveTimer = null;
+      await this.saveDisabilityAndGenerateSummary(this.user());
+    }
     this.modalCtrl.dismiss();
   }
 

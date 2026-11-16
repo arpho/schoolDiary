@@ -17,6 +17,7 @@ rules_version = '2';
 //   - assignedClasses: list of maps (optional, for teachers, <= 100 items)
 //   - DSA, DVA, BES, ADHD, SSHL: boolean (optional, sensitive medical/educational flags)
 //   - noteDisabilita: string (optional, sensitive notes, <= 10000 chars)
+//   - riassuntoDisabilita: string (optional, AI-generated summary of disability/BES info, <= 5000 chars)
 //   - pdpUrl: list of maps/strings (optional, sensitive PDP document links, <= 50 items)
 //   - finalGrades: list of maps (optional, student final grades/notes, <= 200 items)
 //   - photoUrl: string (optional, profile photo URL, <= 2048 chars)
@@ -198,6 +199,7 @@ service cloud.firestore {
         (!('birthDate' in data) || data.birthDate == null || data.birthDate is number || (data.birthDate is string && data.birthDate.size() <= 100)) &&
         (!('classKey' in data) || data.classKey == null || (data.classKey is string && data.classKey.size() <= 128)) &&
         (!('noteDisabilita' in data) || data.noteDisabilita == null || (data.noteDisabilita is string && data.noteDisabilita.size() <= 10000)) &&
+        (!('riassuntoDisabilita' in data) || data.riassuntoDisabilita == null || (data.riassuntoDisabilita is string && data.riassuntoDisabilita.size() <= 5000)) &&
         (!('photoUrl' in data) || data.photoUrl == null || (data.photoUrl is string && data.photoUrl.size() <= 2048)) &&
         (!('pdpUrl' in data) || data.pdpUrl == null || (data.pdpUrl is list && data.pdpUrl.size() <= 50)) &&
         (!('assignedClasses' in data) || data.assignedClasses == null || (data.assignedClasses is list && data.assignedClasses.size() <= 100)) &&
@@ -225,6 +227,7 @@ service cloud.firestore {
             boolOrFalse(newData, 'ADHD') == boolOrFalse(oldData, 'ADHD') &&
             boolOrFalse(newData, 'SSHL') == boolOrFalse(oldData, 'SSHL') &&
             strOrEmpty(newData, 'noteDisabilita') == strOrEmpty(oldData, 'noteDisabilita') &&
+            strOrEmpty(newData, 'riassuntoDisabilita') == strOrEmpty(oldData, 'riassuntoDisabilita') &&
             listOrEmpty(newData, 'pdpUrl') == listOrEmpty(oldData, 'pdpUrl')
           )
         );

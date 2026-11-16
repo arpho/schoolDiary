@@ -95,4 +95,31 @@ describe('StudentDisabilityPopupComponent', () => {
 
     expect(component.isOpen()).toBeFalse();
   });
+
+  it('should immediately display and update persisted riassuntoDisabilita when student data changes', () => {
+    const initialStudent = new UserModel({
+      key: 'student-10',
+      firstName: 'Sara',
+      lastName: 'Blu',
+      DSA: true,
+      riassuntoDisabilita: 'Primo riassunto salvato su DB.'
+    });
+    fixture.componentRef.setInput('student', initialStudent);
+    fixture.detectChanges();
+
+    expect(component.aiSummary()).toBe('Primo riassunto salvato su DB.');
+
+    const updatedStudent = new UserModel({
+      key: 'student-10',
+      firstName: 'Sara',
+      lastName: 'Blu',
+      DSA: true,
+      ADHD: true,
+      riassuntoDisabilita: 'Secondo riassunto aggiornato dopo modifica nel tab Disabilità.'
+    });
+    fixture.componentRef.setInput('student', updatedStudent);
+    fixture.detectChanges();
+
+    expect(component.aiSummary()).toBe('Secondo riassunto aggiornato dopo modifica nel tab Disabilità.');
+  });
 });

@@ -52,6 +52,15 @@ export class Evaluations4StudentPage implements OnInit {
     addIcons({ chevronBack, chevronForward, peopleOutline });
   }
 
+  async ionViewWillEnter() {
+    if (this.studentKey) {
+      const refreshedUser = await this.$users.getUserByUid(this.studentKey);
+      if (refreshedUser) {
+        this.student.set(refreshedUser);
+      }
+    }
+  }
+
   ngOnInit() {
     this.route.params.subscribe(async (params) => {
       this.studentKey = params['studentKey'];

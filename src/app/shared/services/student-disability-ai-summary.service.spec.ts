@@ -64,5 +64,29 @@ describe('StudentDisabilityAiSummaryService', () => {
     expect(summary).toContain('ADHD');
     expect(summary).toContain('Brevi pause durante le prove scritte.');
   });
+
+  it('should return persisted riassuntoDisabilita from UserModel immediately and regenerate on generateFreshSummary', async () => {
+    const student = new UserModel({
+      key: 'student-3',
+      firstName: 'Giulia',
+      lastName: 'Neri',
+      DSA: true,
+      noteDisabilita: 'Uso calcolatrice',
+      riassuntoDisabilita: 'Riassunto salvato sul DB: uso calcolatrice consentito.'
+    });
+
+    const geminiSpy = spyOn<any>(service, 'callGeminiModel').and.resolveTo(
+      'Nuovo riassunto rigenerato dopo modifica nel tab disabilità.'
+    );
+
+    expect(service.getCachedSummary(student)).toBe('Riassunto salvato sul DB: uso calcolatrice consentito.');
+    const fromSaved = await service.summarizeStudentDisability(student);
+    expect(fromSaved).toBe('Riassunto salvato sul DB: uso calcolatrice consentito.');
+    expect(geminiSpy).not.toHaveBeenCalled();
+
+    const regenerated = await service.generateFreshSummary(student);
+    expect(regenerated).toBe('Nuovo riassunto rigenerato dopo modifica nel tab disabilità.');
+    expect(geminiSpy).toHaveBeenCalledTimes(1);
+  });
 });
 

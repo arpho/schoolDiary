@@ -4,7 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { addIcons } from 'ionicons';
 import {
   accessibilityOutline, documentTextOutline,
-  add, trash, openOutline, copyOutline, linkOutline
+  add, trash, openOutline, copyOutline, linkOutline, sparklesOutline, refreshOutline
 } from 'ionicons/icons';
 import {
   IonList, IonItem, IonLabel, IonInput, IonButton,
@@ -52,22 +52,25 @@ export class StudentDisabilityComponent {
   adhd    = input<boolean>(false);
   sslhl   = input<boolean>(false);
   noteDisabilita = input<string>('');
+  riassuntoDisabilita = input<string>('');
+  isGeneratingSummary = input<boolean>(false);
   pdpList = input<DocumentModel[]>([]);
 
   // ── Output ───────────────────────────────────────────────
   dataChanged = output<DisabilityData>();
+  regenerateSummary = output<void>();
 
   // ── State locale (copia modificabile) ───────────────────
   localDVA  = signal(false);
   localDSA  = signal(false);
   localBES  = signal(false);
   localADHD = signal(false);
-  localSSHL = signal(false)
+  localSSHL = signal(false);
   localNote = signal('');
   localPdp  = signal<DocumentModel[]>([]);
 
   constructor(private toaster: ToasterService) {
-    addIcons({accessibilityOutline, documentTextOutline, add, openOutline, copyOutline, trash, linkOutline});
+    addIcons({accessibilityOutline, documentTextOutline, add, openOutline, copyOutline, trash, linkOutline, sparklesOutline, refreshOutline});
 
     // Sincronizza lo stato locale quando cambiano gli input (sostituisce ngOnChanges per i signal inputs)
     effect(() => {
@@ -75,7 +78,7 @@ export class StudentDisabilityComponent {
       this.localDSA.set(this.dsa());
       this.localBES.set(this.bes());
       this.localADHD.set(this.adhd());
-      this.localSSHL.set
+      this.localSSHL.set(this.sslhl());
       this.localNote.set(this.noteDisabilita());
       this.localPdp.set((this.pdpList() || []).map(d => new DocumentModel({ ...d })));
     }, { allowSignalWrites: true });

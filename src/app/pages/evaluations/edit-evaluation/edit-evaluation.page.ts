@@ -244,6 +244,18 @@ export class EditEvaluationPage implements OnInit, HasUnsavedChanges {
     this.markAsSaved();
   }
 
+  async ionViewWillEnter() {
+    const key = this.studentKey();
+    if (key) {
+      const refreshedStudent =
+        (await this.$users.fetchUser(key)) ||
+        (await this.$users.fetchUserOnCache(key));
+      if (refreshedStudent) {
+        this.student.set(refreshedStudent instanceof UserModel ? refreshedStudent : new UserModel(refreshedStudent));
+      }
+    }
+  }
+
   async ngOnInit() {
     console.log('ngOnInit - Inizio');
     this.formInitialized = false;
@@ -268,7 +280,9 @@ export class EditEvaluationPage implements OnInit, HasUnsavedChanges {
         this.teacherKey.set(evaluation.teacherKey || '');
         this.studentKey.set(evaluation.studentKey || '');
         if (evaluation.studentKey) {
-          const loadedStudent = await this.$users.fetchUserOnCache(evaluation.studentKey);
+          const loadedStudent =
+            (await this.$users.fetchUser(evaluation.studentKey)) ||
+            (await this.$users.fetchUserOnCache(evaluation.studentKey));
           if (loadedStudent) {
             this.student.set(loadedStudent instanceof UserModel ? loadedStudent : new UserModel(loadedStudent));
           }

@@ -43,6 +43,8 @@ export class UserModel {
 SSHL = false
   /** Note aggiuntive sulle disabilità o bisogni */
   noteDisabilita = '';
+  /** Riassunto generato dall'IA sulle indicazioni di disabilità/BES/PDP */
+  riassuntoDisabilita = '';
   /** URL ai documenti del Piano Didattico Personalizzato */
   pdpUrl: DocumentModel[] = [];
 
@@ -162,6 +164,7 @@ SSHL = false
         (classe && (classe as any).serialize) ? (classe as any).serialize() : classe
       ),
       noteDisabilita: this.noteDisabilita,
+      riassuntoDisabilita: this.riassuntoDisabilita || '',
       pdpUrl: Array.isArray(this.pdpUrl) ? this.pdpUrl.map((doc) => doc.serialize ? doc.serialize() : doc) : [],
       userName: this.userName,
       classes: this.classesKey,

@@ -267,6 +267,15 @@ export class UsersService implements OnInit {
 
       const user = new UserModel(data as UserModel).setKey(docSnap.id);
 
+      this.usersCache.set(userKey, user);
+      this.usersOnCache.update(users => {
+        const exists = users.some(u => u && u.key === userKey);
+        if (exists) {
+          return users.map(u => (u && u.key === userKey ? user : u));
+        }
+        return [...users, user];
+      });
+
       // Se l'utente ha classi, le carichiamo
       if (user.classes && user.classes.length > 0) {
         const classiPromises = user.classes.map(classKey =>
@@ -296,7 +305,18 @@ export class UsersService implements OnInit {
   async updateUser(userKey: string, user: UserModel): Promise<void> {
     try {
       const userRef = this.docFn(this.firestore, 'userProfiles', userKey);
-      await this.setDocFn(userRef, user.serialize(), { merge: true });
+      const serialized = user.serialize();
+      await this.setDocFn(userRef, serialized, { merge: true });
+
+      const updatedUser = new UserModel(serialized).setKey(userKey);
+      this.usersCache.set(userKey, updatedUser);
+      this.usersOnCache.update(users => {
+        const exists = users.some(u => u && u.key === userKey);
+        if (exists) {
+          return users.map(u => (u && u.key === userKey ? updatedUser : u));
+        }
+        return [...users, updatedUser];
+      });
     } catch (error) {
       console.error('Errore durante l\'aggiornamento dell\'utente:', error);
       throw error;

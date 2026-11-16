@@ -161,6 +161,16 @@ export class Evaluation4pagesComponent implements OnInit {
 
 
 
+  async ionViewWillEnter() {
+    const key = this.studentKey();
+    if (key) {
+      const refreshedStudent = (await this.$users.fetchUser(key)) || (await this.$users.getUser(key));
+      if (refreshedStudent) {
+        this.student.set(refreshedStudent);
+      }
+    }
+  }
+
   async ngOnInit() {
     const classKey = this.route.snapshot.paramMap.get('classKey');
     const studentKey = this.route.snapshot.paramMap.get('studentKey');
@@ -170,7 +180,7 @@ export class Evaluation4pagesComponent implements OnInit {
     this.studentKey.set(studentKey!);
     this.teacherKey.set(teacherKey!);
 
-    const student = await this.$users.getUser(studentKey!);
+    const student = (await this.$users.fetchUser(studentKey!)) || (await this.$users.getUser(studentKey!));
     if (student != null) {
       this.student.set(student);
       this.title.set("Valutazione studente " + student.lastName + " " + student.firstName);
