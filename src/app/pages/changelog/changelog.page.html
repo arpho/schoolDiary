@@ -6,6 +6,202 @@
 
 <ion-content [fullscreen]="true" class="ion-padding">
   <div class="changelog-container">
+    <!-- Version 3.8.2 -->
+    <ion-card>
+      <ion-card-header>
+        <div class="header-status">
+          <ion-badge color="success">v3.8.2</ion-badge>
+          <span class="version-date">2 Dicembre 2026</span>
+        </div>
+        <ion-card-title>Fix Errori di Compilazione Import e Icone</ion-card-title>
+      </ion-card-header>
+      <ion-card-content>
+        <p>Rimossi duplicati negli <code>imports</code> e nelle chiamate <code>addIcons()</code> di <code>EditEvaluationPage</code> e <code>ReadonlyHintTooltipComponent</code>.</p>
+      </ion-card-content>
+    </ion-card>
+
+    <!-- Version 3.8.1 -->
+    <ion-card>
+      <ion-card-header>
+        <div class="header-status">
+          <ion-badge color="success">v3.8.1</ion-badge>
+          <span class="version-date">2 Dicembre 2026</span>
+        </div>
+        <ion-card-title>Suite di Test Dedicata per Permessi Cross-Docente e Tooltip</ion-card-title>
+      </ion-card-header>
+      <ion-card-content>
+        <p>Aggiunta una suite completa di test unitari e di integrazione componente/DOM per verificare la visibilità cross-docente, la protezione contro modifiche non autorizzate e l'accessibilità dei tooltip di sola lettura.</p>
+
+        <ion-list lines="full">
+          <ion-item>
+            <ion-icon name="flask-outline" slot="start" color="success"></ion-icon>
+            <ion-label>
+              <h3>Test Permessi, Tooltip WCAG 1.4.13 e Viste Valutazioni</h3>
+              <p>Copertura dedicata su <code>evaluation-permissions.util</code>, <code>ReadonlyHintTooltipComponent</code>, <code>Evaluation4StudentComponent</code>, <code>EvaluationsListPage</code>, <code>Evaluations4ActivityPage</code>, <code>EditEvaluationPage</code> ed <code>EvaluationDialogPage</code>.</p>
+            </ion-label>
+          </ion-item>
+        </ion-list>
+      </ion-card-content>
+    </ion-card>
+
+    <!-- Version 3.8.0 -->
+    <ion-card>
+      <ion-card-header>
+        <div class="header-status">
+          <ion-badge color="primary">v3.8.0</ion-badge>
+          <span class="version-date">2 Dicembre 2026</span>
+        </div>
+        <ion-card-title>Visibilità Cross-Docente, Protezione Voti e Tooltip Sola Lettura</ion-card-title>
+      </ion-card-header>
+      <ion-card-content>
+        <p>I docenti possono ora consultare in sola lettura le valutazioni assegnate dai colleghi, con protezione lato client e Firestore contro modifiche o cancellazioni non autorizzate e tooltip informativi accessibili.</p>
+
+        <ion-list lines="full">
+          <ion-item>
+            <ion-icon name="people-outline" slot="start" color="primary"></ion-icon>
+            <ion-label>
+              <h3>Consultazione Voti dei Colleghi e Filtro Docente</h3>
+              <p>Nella scheda valutazioni studente (<code>Evaluation4StudentComponent</code>) sono visibili tutti i voti dello studente con il badge del docente autore e il selettore rapido "Tutti i docenti / Solo i miei".</p>
+            </ion-label>
+          </ion-item>
+          <ion-item>
+            <ion-icon name="lock-closed-outline" slot="start" color="warning"></ion-icon>
+            <ion-label>
+              <h3>Tooltip Esplicativi di Sola Lettura</h3>
+              <p>Introdotto <code>ReadonlyHintTooltipComponent</code> con <code>popover="hint"</code> e <code>aria-disabled="true"</code> su card, pulsanti Modifica/Elimina/Salva e viste attività/lista per spiegare chiaramente perché non è possibile agire sui voti di altri docenti.</p>
+            </ion-label>
+          </ion-item>
+          <ion-item>
+            <ion-icon name="shield-checkmark-outline" slot="start" color="success"></ion-icon>
+            <ion-label>
+              <h3>Regole Firestore e Guardie di Proprietà</h3>
+              <p>Rinforzate le regole di sicurezza su <code>valutazioni</code> in <code>firestore.rules</code> e allineati i controlli su <code>EvaluationsListPage</code>, <code>Evaluations4ActivityPage</code>, <code>EditEvaluationPage</code> ed <code>EvaluationDialogPage</code> (solo docente autore o Admin può modificare o eliminare).</p>
+            </ion-label>
+          </ion-item>
+        </ion-list>
+      </ion-card-content>
+    </ion-card>
+
+    <!-- Version 3.7.3 -->
+    <ion-card>
+      <ion-card-header>
+        <div class="header-status">
+          <ion-badge color="success">v3.7.3</ion-badge>
+          <span class="version-date">30 Novembre 2026</span>
+        </div>
+        <ion-card-title>Ripristino Pulsante Salva Flottante nelle Valutazioni</ion-card-title>
+      </ion-card-header>
+      <ion-card-content>
+        <p>Ripristinato il pulsante flottante di salvataggio (FAB) in basso a destra nella pagina di valutazione unificata e aggiunto il pulsante rapido "Salva" anche nella barra superiore.</p>
+
+        <ion-list lines="full">
+          <ion-item>
+            <ion-icon name="save-outline" slot="start" color="success"></ion-icon>
+            <ion-label>
+              <h3>FAB Salvataggio e Pulsante in Toolbar</h3>
+              <p>Aggiunto <code>&lt;ion-fab&gt;</code> fisso in basso a destra e pulsante "Salva" nell'header di <code>EvaluationDialogPage</code> ed <code>EditEvaluationPage</code> per garantire visibilità immediata su qualsiasi risoluzione.</p>
+            </ion-label>
+          </ion-item>
+        </ion-list>
+      </ion-card-content>
+    </ion-card>
+
+    <!-- Version 3.7.2 -->
+    <ion-card>
+      <ion-card-header>
+        <div class="header-status">
+          <ion-badge color="success">v3.7.2</ion-badge>
+          <span class="version-date">30 Novembre 2026</span>
+        </div>
+        <ion-card-title>Fix Loop Signal su Selezione Attività nelle Valutazioni</ion-card-title>
+      </ion-card-header>
+      <ion-card-content>
+        <p>Risolto il loop reattivo infinito che bloccava il browser alla selezione di un'attività durante la creazione o modifica di una valutazione in <code>EvaluationDialogPage</code>.</p>
+
+        <ion-list lines="full">
+          <ion-item>
+            <ion-icon name="refresh-outline" slot="start" color="primary"></ion-icon>
+            <ion-label>
+              <h3>Guardia di Mutazione nell'Effect di Selezione Attività</h3>
+              <p>Aggiunto il controllo di variazione su <code>activityKey</code> nell'<code>effect()</code> di <code>EvaluationDialogPage</code> e rimossa la riscrittura ridondante in <code>IndicatorsListComponent</code>, evitando ri-esecuzioni cicliche del Signal del form.</p>
+            </ion-label>
+          </ion-item>
+        </ion-list>
+      </ion-card-content>
+    </ion-card>
+
+    <!-- Version 3.7.1 -->
+    <ion-card>
+      <ion-card-header>
+        <div class="header-status">
+          <ion-badge color="success">v3.7.1</ion-badge>
+          <span class="version-date">30 Novembre 2026</span>
+        </div>
+        <ion-card-title>Fix Provider Ionic Standalone in &#64;defer e Lista Studenti</ion-card-title>
+      </ion-card-header>
+      <ion-card-content>
+        <p>Risolto l'errore di iniezione di <code>ModalController</code> che impediva il caricamento della lista studenti nei blocchi <code>&#64;defer</code> della scheda classe ed eliminati i warning di contesto Firebase e <code>allowSignalWrites</code>.</p>
+
+        <ion-list lines="full">
+          <ion-item>
+            <ion-icon name="people-circle-outline" slot="start" color="primary"></ion-icon>
+            <ion-label>
+              <h3>Ripristino Lista Studenti e Controller Ionic Standalone</h3>
+              <p>Allineati tutti i controller (<code>ModalController</code>, <code>ActionSheetController</code>, <code>AlertController</code>, <code>ToastController</code>) all'entry-point <code>&#64;ionic/angular/standalone</code>, risolvendo l'errore <code>NG0201: No provider found for _ModalController</code>.</p>
+            </ion-label>
+          </ion-item>
+
+          <ion-item>
+            <ion-icon name="checkmark-done-outline" slot="start" color="success"></ion-icon>
+            <ion-label>
+              <h3>Allineamento Injection Context Firebase &amp; Angular 22 Effects</h3>
+              <p>Eseguite tutte le chiamate <code>&#64;angular/fire</code> dentro l'Injection Context di Angular e rimosso l'argomento deprecato <code>allowSignalWrites</code> dagli <code>effect()</code>.</p>
+            </ion-label>
+          </ion-item>
+        </ion-list>
+      </ion-card-content>
+    </ion-card>
+
+    <!-- Version 3.7.0 -->
+    <ion-card>
+      <ion-card-header>
+        <div class="header-status">
+          <ion-badge color="success">v3.7.0</ion-badge>
+          <span class="version-date">27 Novembre 2026</span>
+        </div>
+        <ion-card-title>Architettura 100% Pure Signals &amp; Zoneless (Angular 22)</ion-card-title>
+      </ion-card-header>
+      <ion-card-content>
+        <p>Completato il refactoring architetturale dell'applicazione verso un modello 100% Pure Signals e Zoneless su Angular 22, eliminando codice duplicato, <code>ReactiveFormsModule</code>, <code>&#64;angular/fire/compat</code> e <code>ChangeDetectionStrategy.Eager</code>.</p>
+
+        <ion-list lines="full">
+          <ion-item>
+            <ion-icon name="sparkles-outline" slot="start" color="primary"></ion-icon>
+            <ion-label>
+              <h3>100% ChangeDetectionStrategy.OnPush &amp; Signal Forms</h3>
+              <p>Tutti gli 82 componenti usano ora <code>ChangeDetectionStrategy.OnPush</code> senza chiamate manuali a <code>ChangeDetectorRef</code>; completata la migrazione di tutti i form e filtri a <code>&#64;angular/forms/signals</code> e <code>signal()</code>.</p>
+            </ion-label>
+          </ion-item>
+
+          <ion-item>
+            <ion-icon name="sync-outline" slot="start" color="secondary"></ion-icon>
+            <ion-label>
+              <h3>Unificazione Servizi Core, Cache Utenti e Valutazioni</h3>
+              <p>Unificata la cache reattiva in <code>UsersService</code>, migrati i servizi core da <code>BehaviorSubject</code> a <code>Signal</code>, rimosso <code>&#64;angular/fire/compat</code> e consolidata la creazione/modifica valutazioni su <code>EvaluationDialogPage</code>.</p>
+            </ion-label>
+          </ion-item>
+
+          <ion-item>
+            <ion-icon name="checkmark-done-outline" slot="start" color="success"></ion-icon>
+            <ion-label>
+              <h3>Pulizia Dead Code e Direttive AGENTS.md</h3>
+              <p>Rimossi componenti e servizi duplicati o inutilizzati e introdotto il file <code>AGENTS.md</code> per garantire la conformità continua ad Angular &ge; 22 Pure Signals &amp; Zoneless e l'aggiornamento automatico della release ad ogni modifica.</p>
+            </ion-label>
+          </ion-item>
+        </ion-list>
+      </ion-card-content>
+    </ion-card>
+
     <!-- Version 3.6.1 -->
     <ion-card>
       <ion-card-header>
@@ -471,7 +667,7 @@
             <ion-icon name="hardware-chip-outline" slot="start" color="secondary"></ion-icon>
             <ion-label>
               <h3>Signal Forms API</h3>
-              <p>Rimosso <code>ReactiveFormsModule</code> e completata la migrazione chirurgica alla nuova Signal Forms API (<code>@angular/forms/signals</code>) per tutti i form e le finestre di dialogo dell'app, incluse la gestione Valutazioni, Attività ed Eventi, migliorandone la leggibilità e reattività.</p>
+              <p>Rimosso <code>ReactiveFormsModule</code> e completata la migrazione chirurgica alla nuova Signal Forms API (<code>&#64;angular/forms/signals</code>) per tutti i form e le finestre di dialogo dell'app, incluse la gestione Valutazioni, Attività ed Eventi, migliorandone la leggibilità e reattività.</p>
             </ion-label>
           </ion-item>
 

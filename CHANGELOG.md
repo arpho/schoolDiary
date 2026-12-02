@@ -2,6 +2,63 @@
 
 Tutte le modifiche di rilievo apportate a questo progetto saranno documentate in questo file.
 
+## [3.8.2] - 2026-12-02
+
+### Risolto
+- **Errori di compilazione in `EditEvaluationPage` e `ReadonlyHintTooltipComponent`**: Rimossa la voce duplicata di `StudentDisabilityPopupComponent` negli `imports` e il riferimento errato `save` in `addIcons()` di `EditEvaluationPage`, e rimosse le chiavi duplicate in `addIcons()` di `ReadonlyHintTooltipComponent`.
+
+## [3.8.1] - 2026-12-02
+
+### Aggiunto
+- **Suite di Test Dedicata per Permessi Cross-Docente e Tooltip Sola Lettura**:
+  - Aggiunto [evaluation-permissions.util.spec.ts](src/app/shared/utils/evaluation-permissions.util.spec.ts) per validare le regole di proprietà (`ADMIN`, `TEACHER`, `STUDENT`, casi legacy/null) e i messaggi esplicativi dei tooltip.
+  - Estesi i test di accessibilità WCAG 1.4.13 (`popover="hint"`, `aria-disabled="true"`, `aria-expanded`, persistenza hover/focus, chiusura `Escape`, blocco `Enter`/`Space`, fallback `beforetoggle`) in `ReadonlyHintTooltipComponent`.
+  - Aggiunti test end-to-end a livello componente/DOM su `Evaluation4StudentComponent`, `EvaluationsListPage`, `Evaluations4ActivityPage`, `EditEvaluationPage` ed `EvaluationDialogPage` (incluso filtro *"Tutti i docenti / Solo i miei"*, visibilità studente/admin e preservazione del `teacherKey` originale in modifica da parte di un Admin).
+
+## [3.8.0] - 2026-12-02
+
+### Aggiunto
+- **Visibilità Cross-Docente e Tooltip Esplicativi di Sola Lettura (`ReadonlyHintTooltipComponent`)**:
+  - I docenti possono ora consultare anche le valutazioni assegnate da altri colleghi nella vista studente (`Evaluation4StudentComponent`), con badge del docente autore e filtro rapido *"Tutti i docenti / Solo i miei"*.
+  - Introdotto il componente standalone Pure Signals `ReadonlyHintTooltipComponent` basato su Popover API (`popover="hint"`), CSS Anchor Positioning (`@supports`) e `aria-disabled="true"` per mostrare tooltip accessibili (hover, focus tastiera, click/tap, chiusura `Escape`) che spiegano perché non è possibile modificare, salvare o eliminare un voto assegnato da un altro docente.
+- **Hardening Sicurezza Firestore (`firestore.rules` — `valutazioni`)**:
+  - Rinforzate le regole su `valutazioni/{valutazioneId}`: lettura consentita a tutti i docenti/admin (e allo studente proprietario), mentre creazione, modifica ed eliminazione sono consentite solo ad Admin o al docente autore (`teacherKey == request.auth.uid`), con campi `teacherKey` e `studentKey` immutabili in aggiornamento e validazione di tipo/dimensione (`isValidEvaluation`).
+
+### Risolto
+- **Protezione Modifica/Archiviazione/Eliminazione Cross-Docente**: Bloccate le azioni di modifica, archiviazione, salvataggio ed eliminazione su valutazioni di altri docenti in `Evaluation4StudentComponent`, `EvaluationsListPage`, `Evaluations4ActivityPage`, `EditEvaluationPage` ed `EvaluationDialogPage` (preservando il `teacherKey` originale in caso di aggiornamento e garantendo pieno accesso agli utenti Admin).
+
+## [3.7.3] - 2026-11-30
+
+### Risolto
+- **Ripristino Pulsante Salva nella Pagina Valutazione (`EvaluationDialogPage` & `EditEvaluationPage`)**: Ripristinato il pulsante flottante (`<ion-fab>` con `<ion-fab-button>` e icona `save` in basso a destra con `z-index: 9999`) e aggiunto anche il pulsante "Salva" nella toolbar superiore in `EvaluationDialogPage` ed `EditEvaluationPage`.
+
+## [3.7.2] - 2026-11-30
+
+### Risolto
+- **Blocco Browser su Selezione Attività in Valutazione (`EvaluationDialogPage`)**: Risolto il loop infinito nell'`effect()` di `EvaluationDialogPage` che ad ogni selezione di un'attività riscriveva incondizionatamente un nuovo riferimento oggetto nel signal `evaluationModel`, mandando in blocco il tab di Chrome. Ora l'auto-compilazione della descrizione avviene solo al cambio effettivo di `activityKey` e solo se la descrizione è vuota.
+
+## [3.7.1] - 2026-11-30
+
+### Risolto
+- **Visualizzazione Lista Studenti e Provider `ModalController` in `@defer`**: Sostituiti tutti gli import residui di `ModalController`, `ActionSheetController`, `AlertController`, `ToastController` e `IonicModule` provenienti da `@ionic/angular` con `@ionic/angular/standalone` (incluso `ListStudent4classComponent`), risolvendo l'errore runtime `NG0201: No provider found for _ModalController` nei blocchi `@defer` di `ClasseDialogPage`.
+- **Contesto di Iniezione Firebase e `effect()` Angular 22**: Eliminate le chiamate a funzioni `@angular/fire/*` fuori dall'injection context in `AuthService`, `AppComponent` e `QueryCondition`, e rimosso il flag deprecato `{ allowSignalWrites: true }` dagli `effect()`.
+
+## [3.7.0] - 2026-11-27
+
+### Aggiunto
+- **Direttive Agenti AI (`AGENTS.md`)**: Introdotto il file `AGENTS.md` con le linee guida obbligatorie di allineamento a `CLAUDE.md`, mantenimento dell'architettura Angular >= 22 Pure Signals & Zoneless e aggiornamento sistematico del numero di release ad ogni modifica del codice.
+
+### Modificato
+- **Architettura 100% Pure Signals, Zoneless & `OnPush`**:
+  - Convertiti tutti gli 82 componenti dell'applicazione a `ChangeDetectionStrategy.OnPush` (eliminato `ChangeDetectionStrategy.Eager`).
+  - Rimossi tutti gli utilizzi manuali di `ChangeDetectorRef` (`detectChanges()`, `markForCheck()`) e convertiti gli `@Output()` residui alla primitiva `output()`.
+  - Migrati gli ultimi form residui (`UsersListPage`, `FilterPopupComponent`, `ActivityDetailComponent`) a Signal e Signal Forms (`@angular/forms/signals`), eliminando `ReactiveFormsModule` dall'intero progetto.
+  - Unificata la gestione valutazioni su `EvaluationDialogPage` (comprensiva di selezione materia, calcolo voto e popup disabilità) e unificata la cache reattiva in `UsersService`, `ClassiService`, `SubjectService`, `TimetableService` e `ConnectionStatusService`.
+  - Completata la migrazione di `AuthService`, `LoginPage` e `main.ts` a `@angular/fire/auth` modulare, rimuovendo `@angular/fire/compat`.
+
+### Rimosso
+- **Eliminazione Dead Code e Duplicati**: Rimossi i componenti e servizi duplicati o inutilizzati (`Evaluation4pagesComponent`, `EvaluationPage`, `classes-list.page`, `ValutazioneModel` e i duplicati di `ToasterService`).
+
 ## [3.6.1] - 2026-11-16
 
 ### Modificato
