@@ -12,6 +12,13 @@
       </ion-select>
     </div>
 
+    @if (isTeacherLoggedIn()) {
+      <div class="teacher-filter-chips" role="group" aria-label="Filtro docenti">
+        <button type="button" class="filter-chip" [class.active]="teacherFilter() === 'all'" (click)="teacherFilter.set('all')">Tutti i docenti</button>
+        <button type="button" class="filter-chip" [class.active]="teacherFilter() === 'mine'" (click)="teacherFilter.set('mine')">Solo i miei</button>
+      </div>
+    }
+
     <div class="period-left">
       <ion-icon name="funnel-outline" class="period-icon"></ion-icon>
       <span class="period-label">Periodo</span>
@@ -169,6 +176,13 @@
             <div class="eval-title-row">
               <span class="eval-title">{{ evaluation.description }}</span>
               <div class="eval-actions-wrapper">
+                @if (isOtherTeacherEval(evaluation)) {
+                  <app-readonly-hint-tooltip
+                    mode="toggletip"
+                    label="Solo lettura"
+                    [message]="getReadonlyMessage(evaluation, 'generic')">
+                  </app-readonly-hint-tooltip>
+                }
                 <button class="eval-expand-btn" [class.rotated]="expandedCard() === evaluation.key">
                   <ion-icon name="chevron-down-outline"></ion-icon>
                 </button>
@@ -179,6 +193,14 @@
             </div>
 
             <div class="eval-meta">
+              @if (evaluation.teacherKey) {
+                @if (getTeacherName(evaluation.teacherKey); as teacherName) {
+                  <span class="meta-tag teacher-tag">
+                    <ion-icon name="person-outline"></ion-icon>
+                    {{ teacherName }}
+                  </span>
+                }
+              }
               @if (evaluation.subjectKey) {
                 @if (getSubject(evaluation.subjectKey); as subject) {
                   <span class="meta-tag subject-tag">
@@ -277,6 +299,14 @@
                   <button class="action-btn edit" (click)="editEvaluation(evaluation)">
                     <ion-icon name="create"></ion-icon> Modifica
                   </button>
+                } @else if (isOtherTeacherEval(evaluation)) {
+                  <app-readonly-hint-tooltip
+                    mode="disabled-action"
+                    variant="edit"
+                    icon="create"
+                    label="Modifica"
+                    [message]="getReadonlyMessage(evaluation, 'edit')">
+                  </app-readonly-hint-tooltip>
                 }
                 <button class="action-btn pdf" (click)="evaluationPdf(evaluation)">
                   <ion-icon name="print"></ion-icon> Esporta PDF
@@ -285,6 +315,14 @@
                   <button class="action-btn delete" (click)="confirmDelete(evaluation)">
                     <ion-icon name="trash"></ion-icon> Elimina
                   </button>
+                } @else if (isOtherTeacherEval(evaluation)) {
+                  <app-readonly-hint-tooltip
+                    mode="disabled-action"
+                    variant="delete"
+                    icon="trash"
+                    label="Elimina"
+                    [message]="getReadonlyMessage(evaluation, 'delete')">
+                  </app-readonly-hint-tooltip>
                 }
               </div>
 

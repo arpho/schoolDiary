@@ -19,10 +19,36 @@
         - Voto: {{currentGrade() | number:'1.0-2'}} / {{currentMaxGrade()}}
       }
     </ion-title>
+    <ion-buttons slot="end">
+      @if (canEdit()) {
+        <ion-button color="primary" fill="solid" (click)="saveEvaluation()" title="Salva valutazione">
+          <ion-icon name="save" slot="start"></ion-icon>
+          Salva
+        </ion-button>
+      } @else {
+        <app-readonly-hint-tooltip
+          mode="disabled-action"
+          variant="save"
+          icon="save"
+          label="Salva"
+          [message]="readonlySaveMessage()">
+        </app-readonly-hint-tooltip>
+      }
+    </ion-buttons>
   </ion-toolbar>
 </ion-header>
 
 <ion-content [fullscreen]="true">
+    @if (!canEdit()) {
+      <div class="readonly-banner" role="note" style="display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 12px 16px 0; padding: 10px 14px; border-radius: 12px; background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.35);">
+        <span style="font-size: 13px; font-weight: 500;">{{ readonlyMessage() }}</span>
+        <app-readonly-hint-tooltip
+          mode="toggletip"
+          label="Solo lettura"
+          [message]="readonlyMessage()">
+        </app-readonly-hint-tooltip>
+      </div>
+    }
     <form [formRoot]="evaluationform" class="ion-padding">
       <ion-item>
         <ion-label position="floating">Descrizione</ion-label>
@@ -61,30 +87,36 @@
           </ion-select-option>
         }
         </ion-select>
-        <ion-button (click)="openActivityDialog()">Aggiungi attività</ion-button>
+        @if (canEdit()) {
+          <ion-button (click)="openActivityDialog()">Aggiungi attività</ion-button>
+        }
       </ion-item>
 
       <ion-item-divider class="ion-margin-top">
         <ion-label>Documenti allegati</ion-label>
-        <ion-button slot="end" fill="clear" (click)="addDocument()">
-          <ion-icon name="add" slot="icon-only"></ion-icon>
-        </ion-button>
+        @if (canEdit()) {
+          <ion-button slot="end" fill="clear" (click)="addDocument()">
+            <ion-icon name="add" slot="icon-only"></ion-icon>
+          </ion-button>
+        }
       </ion-item-divider>
 
       @for (doc of enclosedDocuments(); track $index) {
         <ion-item>
           <ion-input [(ngModel)]="doc.descrizione" [ngModelOptions]="{standalone: true}" placeholder="Descrizione"
-            class="ion-margin-end"></ion-input>
+            [readonly]="!canEdit()" class="ion-margin-end"></ion-input>
           <ion-input [(ngModel)]="doc.path" [ngModelOptions]="{standalone: true}" placeholder="URL Link"
-            class="ion-margin-end"></ion-input>
+            [readonly]="!canEdit()" class="ion-margin-end"></ion-input>
           @if (doc.path) {
             <a [href]="doc.path" target="_blank" class="ion-margin-end">
               <ion-icon name="link"></ion-icon>
             </a>
           }
-          <ion-button slot="end" fill="clear" color="danger" (click)="removeDocument($index)">
-            <ion-icon name="trash" slot="icon-only"></ion-icon>
-          </ion-button>
+          @if (canEdit()) {
+            <ion-button slot="end" fill="clear" color="danger" (click)="removeDocument($index)">
+              <ion-icon name="trash" slot="icon-only"></ion-icon>
+            </ion-button>
+          }
         </ion-item>
       }
 
@@ -106,8 +138,38 @@
         (votoMaxChange)="onMaxGradeChange($event)">
       </app-evaluate-grid>
 
-      <ion-button expand="block" (click)="saveEvaluation()">
-        Salva Valutazione
-      </ion-button>
+      @if (canEdit()) {
+        <ion-button expand="block" class="ion-margin-top" (click)="saveEvaluation()">
+          <ion-icon name="save" slot="start"></ion-icon>
+          Salva Valutazione
+        </ion-button>
+      } @else {
+        <div class="ion-margin-top" style="display: flex; justify-content: center;">
+          <app-readonly-hint-tooltip
+            mode="disabled-action"
+            variant="save"
+            icon="save"
+            label="Salva Valutazione"
+            [message]="readonlySaveMessage()">
+          </app-readonly-hint-tooltip>
+        </div>
+      }
     </form>
+
+    <ion-fab vertical="bottom" horizontal="end" slot="fixed">
+      @if (canEdit()) {
+        <ion-fab-button (click)="saveEvaluation()" title="Salva valutazione">
+          <ion-icon name="save"></ion-icon>
+        </ion-fab-button>
+      } @else {
+        <app-readonly-hint-tooltip
+          mode="disabled-action"
+          variant="fab-save"
+          icon="save"
+          label="Salva valutazione"
+          [iconOnly]="true"
+          [message]="readonlySaveMessage()">
+        </app-readonly-hint-tooltip>
+      }
+    </ion-fab>
 </ion-content>

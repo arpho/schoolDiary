@@ -48,6 +48,9 @@ import { saveOutline, add, trash, link } from 'ionicons/icons';
 import { DocumentModel } from '../../classes/models/documentModel';
 import { HasUnsavedChanges } from 'src/app/shared/guards/pending-changes.guard';
 import { StudentDisabilityPopupComponent } from 'src/app/shared/components/student-disability-popup/student-disability-popup.component';
+import { ReadonlyHintTooltipComponent } from 'src/app/shared/components/readonly-hint-tooltip/readonly-hint-tooltip.component';
+import { UsersRole } from 'src/app/shared/models/usersRole';
+import { buildReadonlyEvaluationMessage } from 'src/app/shared/utils/evaluation-permissions.util';
 /**
  * Pagina per la modifica di una valutazione esistente.
  * Carica i dati della valutazione, permette di modificarli e salvare le modifiche.
@@ -83,8 +86,9 @@ import { StudentDisabilityPopupComponent } from 'src/app/shared/components/stude
     IonButtons,
     FormField,
     FormRoot,
-    StudentDisabilityPopupComponent
-]
+    StudentDisabilityPopupComponent,
+    ReadonlyHintTooltipComponent
+  ]
 })
 export class EditEvaluationPage implements OnInit, HasUnsavedChanges {
   $classes = inject(ClassiService);
@@ -146,6 +150,14 @@ export class EditEvaluationPage implements OnInit, HasUnsavedChanges {
     }
   }
   async updateEvaluation() {
+    if (!this.canEdit()) {
+      this.$toaster.presentToast({
+        message: this.readonlySaveMessage(),
+        position: 'top',
+        duration: 3500
+      }, 'warning');
+      return;
+    }
     if (!this.isFormValid()) {
       this.$toaster.presentToast({
         message: 'Compila tutti i campi obbligatori e verifica che la griglia sia valida',
@@ -203,14 +215,44 @@ export class EditEvaluationPage implements OnInit, HasUnsavedChanges {
   private $toaster = inject(ToasterService);
   route = inject(ActivatedRoute);
   evaluation = signal<Evaluation | null>(null);
+  loggedUser = signal<UserModel | null>(null);
+  authorTeacherName = signal<string>('');
   subjects = signal<SubjectModel[]>([]);
   $evaluation = inject(EvaluationService);
 
+  canEdit = computed(() => {
+    const user = this.loggedUser();
+    const evaluation = this.evaluation();
+    if (!user || !evaluation?.teacherKey) {
+      return true;
+    }
+    if (user.role === UsersRole.ADMIN) {
+      return true;
+    }
+    if (user.role === UsersRole.TEACHER) {
+      return evaluation.teacherKey === user.key;
+    }
+    if (user.role === UsersRole.STUDENT) {
+      return false;
+    }
+    return !user.key || evaluation.teacherKey === user.key;
+  });
+
+  readonlyMessage = computed(() =>
+    buildReadonlyEvaluationMessage(this.authorTeacherName(), 'generic')
+  );
+
+  readonlySaveMessage = computed(() =>
+    buildReadonlyEvaluationMessage(this.authorTeacherName(), 'save')
+  );
+
   addDocument() {
+    if (!this.canEdit()) return;
     this.enclosedDocuments.update(docs => [...docs, new DocumentModel()]);
   }
 
   removeDocument(index: number) {
+    if (!this.canEdit()) return;
     this.enclosedDocuments.update(docs => docs.filter((_, i) => i !== index));
   }
 
@@ -237,6 +279,7 @@ export class EditEvaluationPage implements OnInit, HasUnsavedChanges {
   private initialEnclosedDocuments = '[]';
   private initialGridSnapshot = 'null';
   private formInitialized = false;
+  private loadSequence = 0;
 
   constructor(private router: Router) {
     console.log("EditEvaluationPage constructor chiamato");
@@ -248,8 +291,8 @@ export class EditEvaluationPage implements OnInit, HasUnsavedChanges {
     const key = this.studentKey();
     if (key) {
       const refreshedStudent =
-        (await this.$users.fetchUser(key)) ||
-        (await this.$users.fetchUserOnCache(key));
+        (await this.$users.fetchUser?.(key)) ||
+        (await this.$users.fetchUserOnCache?.(key));
       if (refreshedStudent) {
         this.student.set(refreshedStudent instanceof UserModel ? refreshedStudent : new UserModel(refreshedStudent));
       }
@@ -257,18 +300,35 @@ export class EditEvaluationPage implements OnInit, HasUnsavedChanges {
   }
 
   async ngOnInit() {
+    const currentLoadId = ++this.loadSequence;
     console.log('ngOnInit - Inizio');
     this.formInitialized = false;
     const evaluationKey = this.route.snapshot.paramMap.get('evaluationKey');
     console.log('Evaluation key:', evaluationKey);
 
+    if (typeof this.$users.getLoggedUser === 'function') {
+      void Promise.resolve(this.$users.getLoggedUser()).then(currentUser => {
+        if (currentLoadId !== this.loadSequence) {
+          return;
+        }
+        this.loggedUser.set(currentUser || null);
+        if (this.evaluation() && !this.canEdit()) {
+          this.title.set('Dettaglio valutazione (sola lettura)');
+        }
+      });
+    }
+
     if (evaluationKey) {
       try {
         console.log('Caricamento valutazione...');
         const evaluation = await this.$evaluation.fetchEvaluation(evaluationKey);
+        if (currentLoadId !== this.loadSequence) {
+          return;
+        }
         console.log('Evaluation loaded:', JSON.parse(JSON.stringify(evaluation)));
         this.evaluation.set(evaluation);
         this.title.set("Modifica valutazione");
+        this.title.set(this.canEdit() ? "Modifica valutazione" : "Dettaglio valutazione (sola lettura)");
 
         if (!evaluation) {
           throw new Error('Valutazione non trovata');
@@ -279,10 +339,20 @@ export class EditEvaluationPage implements OnInit, HasUnsavedChanges {
         this.classKey.set(evaluation.classKey || '');
         this.teacherKey.set(evaluation.teacherKey || '');
         this.studentKey.set(evaluation.studentKey || '');
+        if (evaluation.teacherKey && typeof this.$users.fetchUserOnCache === 'function') {
+          void Promise.resolve(this.$users.fetchUserOnCache(evaluation.teacherKey)).then(author => {
+            if (currentLoadId === this.loadSequence && author) {
+              this.authorTeacherName.set(`${author.lastName || ''} ${author.firstName || ''}`.trim());
+            }
+          });
+        }
         if (evaluation.studentKey) {
           const loadedStudent =
-            (await this.$users.fetchUser(evaluation.studentKey)) ||
-            (await this.$users.fetchUserOnCache(evaluation.studentKey));
+            (await this.$users.fetchUser?.(evaluation.studentKey)) ||
+            (await this.$users.fetchUserOnCache?.(evaluation.studentKey));
+          if (currentLoadId !== this.loadSequence) {
+            return;
+          }
           if (loadedStudent) {
             this.student.set(loadedStudent instanceof UserModel ? loadedStudent : new UserModel(loadedStudent));
           }
@@ -307,6 +377,9 @@ export class EditEvaluationPage implements OnInit, HasUnsavedChanges {
         this.$activites.getActivities4teacherOnRealtime(
           evaluation.teacherKey,
           (activities: ActivityModel[]) => {
+            if (currentLoadId !== this.loadSequence) {
+              return;
+            }
             console.log('Activities loaded:', activities);
             this.activities.set(activities);
             if (!this.formInitialized) {
@@ -320,6 +393,9 @@ export class EditEvaluationPage implements OnInit, HasUnsavedChanges {
 
         // Load subjects
         const subjects = await this.$users.getSubjectsByTeacherAndClass(evaluation.teacherKey, evaluation.classKey);
+        if (currentLoadId !== this.loadSequence) {
+          return;
+        }
         this.subjects.set(subjects);
       } catch (error) {
         console.error('Error loading evaluation:', error);
@@ -421,6 +497,9 @@ export class EditEvaluationPage implements OnInit, HasUnsavedChanges {
    * Verifica se ci sono modifiche non salvate nella valutazione.
    */
   hasUnsavedChanges(): boolean {
+    if (!this.canEdit()) {
+      return false;
+    }
     const formChanged = this.evaluationform().dirty() ||
       JSON.stringify(this.evaluationform().value()) !== this.initialFormValues;
     const docsChanged = JSON.stringify(this.enclosedDocuments()) !== this.initialEnclosedDocuments;

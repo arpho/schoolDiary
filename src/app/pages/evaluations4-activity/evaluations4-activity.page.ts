@@ -32,8 +32,15 @@ import { ActivityModel } from '../activities/models/activityModel';
 import { ActivitiesService } from '../activities/services/activities.service';
 import { EvaluationService } from '../evaluations/services/evaluation/evaluation.service';
 import { UsersService } from '../../shared/services/users.service';
+import { UserModel } from '../../shared/models/userModel';
 import { QueryCondition } from 'src/app/shared/models/queryCondition';
 import { formatDbError } from 'src/app/shared/utils/db-error.util';
+import { ReadonlyHintTooltipComponent } from 'src/app/shared/components/readonly-hint-tooltip/readonly-hint-tooltip.component';
+import {
+  buildReadonlyEvaluationMessage,
+  canUserEditEvaluation,
+  isOtherTeacherEvaluation
+} from 'src/app/shared/utils/evaluation-permissions.util';
 import { addIcons } from 'ionicons';
 import { eye, link, create, archive, trash, print, close, listOutline, statsChartOutline, searchOutline } from 'ionicons/icons';
 
@@ -78,8 +85,9 @@ export interface GradeCountItem {
     IonCardContent,
     IonProgressBar,
     IonSearchbar,
-    CommonModule, 
-    FormsModule
+    CommonModule,
+    FormsModule,
+    ReadonlyHintTooltipComponent
   ]
 })
 export class Evaluations4ActivityPage implements OnInit, OnDestroy {
@@ -94,11 +102,24 @@ export class Evaluations4ActivityPage implements OnInit, OnDestroy {
 
   activityKey: string | null = null;
   activity = signal<ActivityModel | null>(null);
+  loggedUser = signal<UserModel | null>(null);
   evaluations = signal<any[]>([]);
   selectedSegment = signal<'list' | 'stats'>('list');
   searchStudentName = signal<string>('');
   gradeFilter = signal<'all' | 'high' | 'mid' | 'low'>('all');
   private unsubscribe: any;
+
+  userCanEdit(evaluation: any): boolean {
+    return canUserEditEvaluation(this.loggedUser(), evaluation);
+  }
+
+  isOtherTeacherEval(evaluation: any): boolean {
+    return isOtherTeacherEvaluation(this.loggedUser(), evaluation);
+  }
+
+  getReadonlyMessage(evaluation: any, action: 'generic' | 'edit' | 'delete' = 'generic'): string {
+    return buildReadonlyEvaluationMessage(evaluation?.teacherName, action);
+  }
 
   isFiltered = computed(() => {
     return this.searchStudentName().trim().length > 0 || this.gradeFilter() !== 'all';
@@ -280,7 +301,11 @@ export class Evaluations4ActivityPage implements OnInit, OnDestroy {
     }
   }
 
-  ngOnInit() {
+  async ngOnInit() {
+    if (typeof this.usersService.getLoggedUser === 'function') {
+      const user = await this.usersService.getLoggedUser();
+      this.loggedUser.set(user || null);
+    }
     this.activityKey = this.route.snapshot.paramMap.get('activityKey');
     if (this.activityKey) {
       this.fetchActivity();
@@ -300,10 +325,14 @@ export class Evaluations4ActivityPage implements OnInit, OnDestroy {
     const query = [new QueryCondition('activityKey', '==', this.activityKey)];
     this.unsubscribe = this.evaluationService.getEvaluationsOnRealtime(async (evaluations) => {
       const evaluationsWithNames = await Promise.all(evaluations.map(async (e) => {
-        const student = await this.usersService.fetchUserOnCache(e.studentKey);
+        const [student, teacher] = await Promise.all([
+          this.usersService.fetchUserOnCache(e.studentKey),
+          e.teacherKey ? this.usersService.fetchUserOnCache(e.teacherKey) : Promise.resolve(undefined)
+        ]);
         return {
           ...e,
           studentName: student ? `${student.lastName} ${student.firstName}` : 'Studente sconosciuto',
+          teacherName: teacher ? `${teacher.lastName || ''} ${teacher.firstName || ''}`.trim() : '',
           voto: e.voto,
           votoMax: e.votoMax,
           gradeInDecimal: e.gradeInDecimal
@@ -317,9 +346,12 @@ export class Evaluations4ActivityPage implements OnInit, OnDestroy {
 
   async openActionSheet(evaluation: any, event: Event) {
     event.stopPropagation();
-    const actionSheet = await this.actionSheetCtrl.create({
-      header: 'Azioni valutazione',
-      buttons: [
+    const canEdit = this.userCanEdit(evaluation);
+    const isOtherTeacher = this.isOtherTeacherEval(evaluation);
+    const buttons: any[] = [];
+
+    if (canEdit) {
+      buttons.push(
         {
           text: 'Modifica',
           icon: 'create',
@@ -347,41 +379,62 @@ export class Evaluations4ActivityPage implements OnInit, OnDestroy {
             actionSheet.dismiss();
             return false;
           }
-        },
-        {
-          text: 'Esporta in PDF',
-          icon: 'print',
-          handler: () => {
-            this.evaluationPdf(evaluation);
-            actionSheet.dismiss();
-            return false;
-          }
-        },
-        {
-          text: 'Annulla',
-          icon: 'close',
-          role: 'cancel',
-          handler: () => {
-            actionSheet.dismiss();
-            return false;
-          }
         }
-      ]
+      );
+    }
+
+    buttons.push(
+      {
+        text: 'Esporta in PDF',
+        icon: 'print',
+        handler: () => {
+          this.evaluationPdf(evaluation);
+          actionSheet.dismiss();
+          return false;
+        }
+      },
+      {
+        text: 'Annulla',
+        icon: 'close',
+        role: 'cancel',
+        handler: () => {
+          actionSheet.dismiss();
+          return false;
+        }
+      }
+    );
+
+    const actionSheet = await this.actionSheetCtrl.create({
+      header: 'Azioni valutazione',
+      subHeader: isOtherTeacher ? this.getReadonlyMessage(evaluation, 'generic') : undefined,
+      buttons
     });
 
     await actionSheet.present();
   }
 
   editEvaluation(evaluation: any) {
+    if (!this.userCanEdit(evaluation)) {
+      void this.showToast(this.getReadonlyMessage(evaluation, 'edit'), 'warning');
+      return;
+    }
     this.router.navigate(['/edit-evaluation', evaluation.key]);
   }
 
   archiveEvaluation(evaluation: any) {
+    if (!this.userCanEdit(evaluation)) {
+      void this.showToast(this.getReadonlyMessage(evaluation, 'generic'), 'warning');
+      return;
+    }
     console.log("archiveEvaluation chiamato", evaluation);
     // Logica di archiviazione se necessaria
   }
 
   async confirmDelete(evaluation: any) {
+    if (!this.userCanEdit(evaluation)) {
+      await this.showToast(this.getReadonlyMessage(evaluation, 'delete'), 'warning');
+      return;
+    }
     const alert = await this.alertCtrl.create({
       header: 'Conferma eliminazione',
       message: `Sei sicuro di voler eliminare la valutazione per lo studente ${evaluation.studentName}?`,
@@ -404,6 +457,10 @@ export class Evaluations4ActivityPage implements OnInit, OnDestroy {
   }
 
   async deleteEvaluation(evaluation: any) {
+    if (!this.userCanEdit(evaluation)) {
+      await this.showToast(this.getReadonlyMessage(evaluation, 'delete'), 'warning');
+      return;
+    }
     try {
       await this.evaluationService.deleteEvaluation(evaluation);
       // Il signal si aggiornerà automaticamente se c'è un listener realtime, 

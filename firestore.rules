@@ -54,11 +54,18 @@ rules_version = '2';
 // Collection: valutazioni
 // Document ID: valutazioneId (auto-generated or string)
 // Fields:
-//   - studentKey: string (UID of student, required)
-//   - teacherKey: string (UID of teacher)
-//   - classKey: string
-//   - description: string
-//   - grid: map
+//   - studentKey: string (required, immutable for teachers, UID of student, 1..128 chars)
+//   - teacherKey: string (required on teacher create, immutable for teachers, UID of teacher, <= 128 chars)
+//   - classKey: string | null (optional, <= 128 chars)
+//   - activityKey: string | null (optional, <= 128 chars)
+//   - subjectKey: string | null (optional, <= 128 chars)
+//   - description: string | null (optional, <= 2000 chars)
+//   - note: string | null (optional, <= 10000 chars)
+//   - fullText: string | null (optional, <= 12050 chars)
+//   - data: string | timestamp | null (optional, <= 100 chars if string)
+//   - lastUpdateDate: string | timestamp | null (optional, <= 100 chars if string)
+//   - enclosedDocuments: list | null (optional, <= 50 items)
+//   - grid: map | null (optional, <= 20 keys; indicatori <= 100 items)
 //
 // Collection: activities
 // Document ID: activityId (auto-generated or string)
@@ -263,6 +270,28 @@ service cloud.firestore {
         (!('date' in data) || (data.date is string && data.date.size() <= 100));
     }
 
+    function isValidEvaluation(data) {
+      return data.keys().size() <= 30 &&
+        ('studentKey' in data) && data.studentKey is string && data.studentKey.size() > 0 && data.studentKey.size() <= 128 &&
+        (!('teacherKey' in data) || (data.teacherKey is string && data.teacherKey.size() <= 128)) &&
+        (!('classKey' in data) || data.classKey == null || (data.classKey is string && data.classKey.size() <= 128)) &&
+        (!('activityKey' in data) || data.activityKey == null || (data.activityKey is string && data.activityKey.size() <= 128)) &&
+        (!('subjectKey' in data) || data.subjectKey == null || (data.subjectKey is string && data.subjectKey.size() <= 128)) &&
+        (!('key' in data) || data.key == null || (data.key is string && data.key.size() <= 128)) &&
+        (!('gridsKey' in data) || data.gridsKey == null || (data.gridsKey is string && data.gridsKey.size() <= 128)) &&
+        (!('description' in data) || data.description == null || (data.description is string && data.description.size() <= 2000)) &&
+        (!('note' in data) || data.note == null || (data.note is string && data.note.size() <= 10000)) &&
+        (!('fullText' in data) || data.fullText == null || (data.fullText is string && data.fullText.size() <= 12050)) &&
+        (!('data' in data) || data.data == null || data.data is timestamp || (data.data is string && data.data.size() <= 100)) &&
+        (!('lastUpdateDate' in data) || data.lastUpdateDate == null || data.lastUpdateDate is timestamp || (data.lastUpdateDate is string && data.lastUpdateDate.size() <= 100)) &&
+        (!('enclosedDocuments' in data) || data.enclosedDocuments == null || (data.enclosedDocuments is list && data.enclosedDocuments.size() <= 50)) &&
+        (!('grid' in data) || data.grid == null || (
+          data.grid is map &&
+          data.grid.keys().size() <= 20 &&
+          (!('indicatori' in data.grid) || data.grid.indicatori == null || (data.grid.indicatori is list && data.grid.indicatori.size() <= 100))
+        ));
+    }
+
     function isValidActivity(data) {
       return data.keys().size() <= 20 &&
         ('classKey' in data) && data.classKey is string && data.classKey.size() > 0 && data.classKey.size() <= 128 &&
@@ -361,8 +390,32 @@ service cloud.firestore {
         (isStudent() && resource.data.studentKey == request.auth.uid)
       );
 
-      // Scrittura (creazione, modifica, eliminazione) categoricamente vietata agli studenti
-      allow create, update, delete: if isTeacher() || isAdmin();
+      // Creazione riservata ad Admin o al Docente autore (teacherKey == request.auth.uid)
+      allow create: if (
+        isAdmin() ||
+        (isTeacher() && ('teacherKey' in request.resource.data) && request.resource.data.teacherKey == request.auth.uid)
+      ) && isValidEvaluation(request.resource.data);
+
+      // Modifica riservata ad Admin o al Docente proprietario (immutabili teacherKey e studentKey per i docenti)
+      allow update: if (
+        isAdmin() ||
+        (
+          isTeacher() &&
+          ('teacherKey' in resource.data) &&
+          resource.data.teacherKey == request.auth.uid &&
+          ('teacherKey' in request.resource.data) &&
+          request.resource.data.teacherKey == resource.data.teacherKey &&
+          ('studentKey' in resource.data) &&
+          request.resource.data.studentKey == resource.data.studentKey
+        )
+      ) && isValidEvaluation(request.resource.data);
+
+      // Eliminazione riservata ad Admin o al Docente proprietario
+      allow delete: if isAdmin() || (
+        isTeacher() &&
+        ('teacherKey' in resource.data) &&
+        resource.data.teacherKey == request.auth.uid
+      );
     }
 
     // ===============================================================

@@ -96,8 +96,20 @@
           @for (eval of filteredEvaluations(); track eval.key || eval) {
             <ion-item button (click)="openActionSheet(eval, $event)" class="eval-list-item" [ngClass]="getGradeLevelClass(eval.gradeInDecimal)">
               <ion-label>
-                <h2>{{eval.studentName}}</h2>
+                <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                  <h2 style="margin: 0;">{{eval.studentName}}</h2>
+                  @if (isOtherTeacherEval(eval)) {
+                    <app-readonly-hint-tooltip
+                      mode="toggletip"
+                      label="Solo lettura"
+                      [message]="getReadonlyMessage(eval, 'generic')">
+                    </app-readonly-hint-tooltip>
+                  }
+                </div>
                 <p>Data: {{eval.data | date:'dd/MM/yyyy'}}</p>
+                @if (eval.teacherName) {
+                  <p>Docente: {{eval.teacherName}}</p>
+                }
                 @if (eval.note) {
                   <p class="ion-text-wrap">Note: {{eval.note}}</p>
                 }

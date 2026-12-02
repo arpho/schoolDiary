@@ -1,0 +1,76 @@
+<span class="readonly-hint-wrapper">
+  @if (mode() === 'toggletip') {
+    <button
+      #triggerBtn
+      type="button"
+      class="readonly-trigger"
+      [attr.data-variant]="variant()"
+      [class.icon-only]="iconOnly()"
+      [style.anchor-name]="anchorName"
+      [attr.interestfor]="popoverId"
+      [attr.popovertarget]="popoverId"
+      popovertargetaction="show"
+      [attr.aria-expanded]="isOpen()"
+      [attr.aria-label]="computedAriaLabel()"
+      (mouseenter)="openTooltip()"
+      (mouseleave)="scheduleCloseTooltip()"
+      (focus)="openTooltip()"
+      (blur)="scheduleCloseTooltip()"
+      (click)="onToggletipClick($event)">
+      <ion-icon [name]="icon()" class="trigger-icon" aria-hidden="true"></ion-icon>
+      @if (!iconOnly() && label()) {
+        <span class="trigger-label">{{ label() }}</span>
+      }
+      @if (!iconOnly()) {
+        <ion-icon name="information-circle-outline" class="info-icon" aria-hidden="true"></ion-icon>
+      }
+    </button>
+  } @else {
+    <button
+      #triggerBtn
+      type="button"
+      class="readonly-trigger readonly-action-disabled"
+      [attr.data-variant]="variant()"
+      [class.icon-only]="iconOnly()"
+      aria-disabled="true"
+      [style.anchor-name]="anchorName"
+      [attr.interestfor]="popoverId"
+      [attr.aria-describedby]="popoverId"
+      [attr.aria-label]="iconOnly() ? computedAriaLabel() : null"
+      (mouseenter)="openTooltip()"
+      (mouseleave)="scheduleCloseTooltip()"
+      (focus)="openTooltip()"
+      (blur)="scheduleCloseTooltip()"
+      (click)="onDisabledActionActivate($event)"
+      (keydown.enter)="onDisabledActionActivate($event)"
+      (keydown.space)="onDisabledActionActivate($event)">
+      <ion-icon [name]="icon()" class="trigger-icon" aria-hidden="true"></ion-icon>
+      @if (!iconOnly() && label()) {
+        <span class="trigger-label">{{ label() }}</span>
+      }
+      <ion-icon name="lock-closed-outline" class="lock-sub-icon" aria-hidden="true"></ion-icon>
+    </button>
+  }
+
+  <!-- MANDATORY: popover="hint" so it light-dismisses without closing unrelated auto/manual popovers -->
+  <div
+    #popoverEl
+    [id]="popoverId"
+    popover="hint"
+    role="tooltip"
+    class="readonly-tooltip-popover"
+    [class.is-open]="isOpen()"
+    [style.position-anchor]="anchorName"
+    [style.--tooltip-top]="tooltipTop()"
+    [style.--tooltip-left]="tooltipLeft()"
+    (beforetoggle)="onBeforeToggle($event)"
+    (toggle)="onPopoverToggle($event)"
+    (mouseenter)="cancelScheduledClose()"
+    (mouseleave)="scheduleCloseTooltip()"
+    (click)="$event.stopPropagation()">
+    <div class="tooltip-inner">
+      <ion-icon name="lock-closed-outline" class="tooltip-icon" aria-hidden="true"></ion-icon>
+      <span class="tooltip-text">{{ message() }}</span>
+    </div>
+  </div>
+</span>

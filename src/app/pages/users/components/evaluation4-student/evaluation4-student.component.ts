@@ -69,15 +69,23 @@ import {
   clipboardOutline,
   gridOutline,
   documentOutline,
-  sparklesOutline
+  sparklesOutline,
+  personOutline
 } from 'ionicons/icons';
 import { UsersRole } from 'src/app/shared/models/usersRole';
 import { UserModel } from 'src/app/shared/models/userModel';
 import { UsersService } from 'src/app/shared/services/users.service';
 import { SubjectService } from 'src/app/pages/subjects-list/services/subjects/subject.service';
 import { SubjectModel } from 'src/app/pages/subjects-list/models/subjectModel';
+import { QueryCondition } from 'src/app/shared/models/queryCondition';
 import { Router } from '@angular/router';
 import { ActionSheetController, AlertController, ToastController } from '@ionic/angular/standalone';
+import { ReadonlyHintTooltipComponent } from 'src/app/shared/components/readonly-hint-tooltip/readonly-hint-tooltip.component';
+import {
+  buildReadonlyEvaluationMessage,
+  canUserEditEvaluation,
+  isOtherTeacherEvaluation
+} from 'src/app/shared/utils/evaluation-permissions.util';
 /**
  * Componente che visualizza la lista delle valutazioni per uno studente specifico.
  * Fornisce funzionalità per modificare, archiviare, eliminare ed esportare in PDF le valutazioni.
@@ -114,7 +122,8 @@ import { ActionSheetController, AlertController, ToastController } from '@ionic/
     IonSegmentButton,
     ChartModule,
     IonSelect,
-    IonSelectOption
+    IonSelectOption,
+    ReadonlyHintTooltipComponent
   ]
 })
 export class Evaluation4StudentComponent implements OnInit {
@@ -126,22 +135,23 @@ export class Evaluation4StudentComponent implements OnInit {
   $users = inject(UsersService);
 
   userCanEdit(evaluation: Evaluation): boolean {
-    const user = this.loggedUser();
-    if (!user || user.role === undefined || user.role === null) {
-      return false;
-    }
-    if (user.role === UsersRole.ADMIN) {
-      return true;
-    }
-    if (user.role === UsersRole.TEACHER) {
-      return evaluation.teacherKey === user.key;
-    }
-    return false;
+    return canUserEditEvaluation(this.loggedUser(), evaluation);
+  }
+
+  isOtherTeacherEval(evaluation: Evaluation): boolean {
+    return isOtherTeacherEvaluation(this.loggedUser(), evaluation);
+  }
+
+  isTeacherLoggedIn = computed(() => this.loggedUser()?.role === UsersRole.TEACHER);
+
+  getReadonlyMessage(evaluation: Evaluation, action: 'generic' | 'edit' | 'delete' = 'generic'): string {
+    return buildReadonlyEvaluationMessage(this.getTeacherName(evaluation.teacherKey), action);
   }
 
   async openActionSheet(evaluation: Evaluation, evente: Event) {
     evente.stopPropagation();
     const canEdit = this.userCanEdit(evaluation);
+    const isOtherTeacher = this.isOtherTeacherEval(evaluation);
     const buttons: any[] = [];
 
     if (canEdit) {
@@ -202,6 +212,7 @@ export class Evaluation4StudentComponent implements OnInit {
 
     const actionSheet = await this.actionSheetCtrl.create({
       header: 'Azioni valutazione',
+      subHeader: isOtherTeacher ? this.getReadonlyMessage(evaluation, 'generic') : undefined,
       buttons
     });
 
@@ -214,6 +225,10 @@ export class Evaluation4StudentComponent implements OnInit {
     this.router.navigate(['/pdf-evaluation', valutazione.key]);
   }
   async confirmDelete(evaluation: Evaluation) {
+    if (!this.userCanEdit(evaluation)) {
+      await this.showToast(this.getReadonlyMessage(evaluation, 'delete'), 'warning');
+      return;
+    }
     const alert = await this.alertCtrl.create({
       header: 'Conferma eliminazione',
       message: `Sei sicuro di voler eliminare la valutazione "${evaluation.description}" per lo studente ${await this.fetchStudentName(evaluation.studentKey)}?`,
@@ -236,6 +251,10 @@ export class Evaluation4StudentComponent implements OnInit {
   }
 
   async deleteEvaluation(evaluationKey: Evaluation) {
+    if (!this.userCanEdit(evaluationKey)) {
+      await this.showToast(this.getReadonlyMessage(evaluationKey, 'delete'), 'warning');
+      return;
+    }
     try {
       // Chiama il servizio per eliminare la valutazione
       await this.$evaluation.deleteEvaluation(evaluationKey);
@@ -261,9 +280,19 @@ export class Evaluation4StudentComponent implements OnInit {
     });
     await toast.present();
   }
-  archiveEvaluation(valutazione: Evaluation) { /* TODO */ }
+  archiveEvaluation(valutazione: Evaluation) {
+    if (!this.userCanEdit(valutazione)) {
+      void this.showToast(this.getReadonlyMessage(valutazione, 'generic'), 'warning');
+      return;
+    }
+    /* TODO */
+  }
 
   async editEvaluation(valutazione: Evaluation) {
+    if (!this.userCanEdit(valutazione)) {
+      await this.showToast(this.getReadonlyMessage(valutazione, 'edit'), 'warning');
+      return;
+    }
     this.classKey.set(valutazione.classKey);
     this.router.navigate(['/edit-evaluation', valutazione.key]);
   }
@@ -277,12 +306,14 @@ export class Evaluation4StudentComponent implements OnInit {
 
   activitiesMap = signal<Map<string, ActivityModel>>(new Map());
   subjectsMap = signal<Map<string, SubjectModel>>(new Map());
+  teachersMap = signal<Map<string, string>>(new Map());
   modalCtrl = inject(ModalController);
   private router = inject(Router);
 
   expandedCard = signal<string | null>(null);
   activeFilterDays = signal<number | null>(null);
   selectedSubjectKey = model<string | null>(null);
+  teacherFilter = signal<'all' | 'mine'>('all');
 
   availableSubjects = computed(() => {
     return Array.from(this.subjectsMap().values());
@@ -331,7 +362,8 @@ export class Evaluation4StudentComponent implements OnInit {
       'clipboard-outline': clipboardOutline,
       'grid-outline': gridOutline,
       'document-outline': documentOutline,
-      'sparkles-outline': sparklesOutline
+      'sparkles-outline': sparklesOutline,
+      'person-outline': personOutline
     });
 
     effect(() => {
@@ -339,25 +371,44 @@ export class Evaluation4StudentComponent implements OnInit {
       this.updateChart(evaluations);
     });
 
-    // Usa effect per reagire ai signal inputs
+    // Usa effect per reagire ai signal inputs e caricare tutte le valutazioni dello studente
     try {
-      effect(() => {
+      effect((onCleanup) => {
         const studentKey = this.studentkey();
         const teacherKey = this.teacherkey();
 
-        console.log('[Evaluation4StudentComponent] effect triggered! studentKey:', studentKey, 'teacherKey:', teacherKey);
+        const handleEvaluations = async (evaluations: Evaluation[]) => {
+          this.evaluationsList.set(evaluations);
+          await Promise.all([
+            this.loadActivitiesForEvaluations(evaluations),
+            this.loadSubjectsForEvaluations(evaluations),
+            this.loadTeachersForEvaluations(evaluations)
+          ]);
+        };
 
-        // Chiama il servizio solo quando gli input sono valorizzati
-        if (studentKey && teacherKey) {
-          console.log('[Evaluation4StudentComponent] Both keys present. Calling getEvaluation4studentAndTeacher...');
-          this.$evaluation.getEvaluation4studentAndTeacher(studentKey, teacherKey, async (evaluations: Evaluation[]) => {
-            console.log('[Evaluation4StudentComponent] Evaluations received:', evaluations?.length);
-            this.evaluationsList.set(evaluations);
-            await this.loadActivitiesForEvaluations(evaluations);
-            await this.loadSubjectsForEvaluations(evaluations);
-          });
-        } else {
-          console.warn('[Evaluation4StudentComponent] Missing keys! studentKey:', studentKey, 'teacherKey:', teacherKey);
+        if (studentKey) {
+          if (typeof this.$evaluation.getEvaluationsOnRealtime === 'function') {
+            const unsubscribe = this.$evaluation.getEvaluationsOnRealtime(
+              handleEvaluations,
+              [new QueryCondition('studentKey', '==', studentKey)]
+            );
+            onCleanup(() => {
+              if (typeof unsubscribe === 'function') {
+                unsubscribe();
+              }
+            });
+          } else if (teacherKey) {
+            const unsubscribe: unknown = this.$evaluation.getEvaluation4studentAndTeacher(
+              studentKey,
+              teacherKey,
+              handleEvaluations
+            );
+            onCleanup(() => {
+              if (typeof unsubscribe === 'function') {
+                (unsubscribe as () => void)();
+              }
+            });
+          }
         }
       });
     } catch (error) {
@@ -448,34 +499,36 @@ export class Evaluation4StudentComponent implements OnInit {
     const evaluations = this.evaluationsList();
     const startDateStr = this.dataInizioPeriodo();
     const selectedSubj = this.selectedSubjectKey();
-    
-    console.log('[Evaluation4StudentComponent] filteredEvaluations computed triggered. Total:', evaluations.length, 'startDateStr:', startDateStr);
-    
+    const filterByTeacher = this.teacherFilter();
+    const currentUser = this.loggedUser();
+
     let filtered = evaluations;
+
+    if (filterByTeacher === 'mine' && currentUser?.key) {
+      filtered = filtered.filter(e => e.teacherKey === currentUser.key);
+    }
 
     if (selectedSubj) {
       filtered = filtered.filter(e => e.subjectKey === selectedSubj);
     }
 
     if (!startDateStr) {
-      console.log('[Evaluation4StudentComponent] No filter date. Returning all:', filtered.length, filtered);
       return filtered;
     }
-    
+
     const startDate = new Date(startDateStr);
     startDate.setHours(0, 0, 0, 0);
 
     filtered = filtered.filter(e => {
       const evalDate = this.sanitizeDate(e.data);
       if (!evalDate) return false;
-      
+
       const dateObj = new Date(evalDate);
       dateObj.setHours(0, 0, 0, 0);
-      
+
       return dateObj >= startDate;
     });
 
-    console.log('[Evaluation4StudentComponent] Filter applied. Returning:', filtered.length, filtered);
     return filtered;
   });
 
@@ -584,6 +637,41 @@ export class Evaluation4StudentComponent implements OnInit {
   getSubject(subjectKey: string): SubjectModel | undefined {
     if (!subjectKey) return undefined;
     return this.subjectsMap().get(subjectKey);
+  }
+
+  // Pre-carica i nomi dei docenti autori delle valutazioni
+  private async loadTeachersForEvaluations(evaluations: Evaluation[]): Promise<void> {
+    const teacherKeys = evaluations
+      .map(e => e.teacherKey)
+      .filter((key): key is string => !!key);
+
+    const uniqueKeys = [...new Set(teacherKeys)];
+    const teachersMap = new Map<string, string>();
+
+    await Promise.all(
+      uniqueKeys.map(async (key) => {
+        const teacher =
+          (typeof this.$users.fetchUserOnCache === 'function'
+            ? await this.$users.fetchUserOnCache(key)
+            : undefined) ||
+          (typeof this.$users.getUser === 'function'
+            ? await this.$users.getUser(key)
+            : undefined);
+        if (teacher) {
+          const fullName = `${teacher.lastName || ''} ${teacher.firstName || ''}`.trim();
+          if (fullName) {
+            teachersMap.set(key, fullName);
+          }
+        }
+      })
+    );
+
+    this.teachersMap.set(teachersMap);
+  }
+
+  getTeacherName(teacherKey: string | undefined): string {
+    if (!teacherKey) return '';
+    return this.teachersMap().get(teacherKey) || '';
   }
 }
 

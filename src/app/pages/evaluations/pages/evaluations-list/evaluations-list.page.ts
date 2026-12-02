@@ -1,4 +1,4 @@
-import { Component, OnInit, computed, effect, inject, signal, ChangeDetectionStrategy } from '@angular/core';
+import { Component, OnInit, OnDestroy, computed, effect, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule, DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import {
@@ -49,6 +49,12 @@ import { ActivitiesService } from 'src/app/pages/activities/services/activities.
 import { UsersRole } from 'src/app/shared/models/usersRole';
 import { ToasterService } from 'src/app/shared/services/toaster.service';
 import { formatDbError } from 'src/app/shared/utils/db-error.util';
+import { ReadonlyHintTooltipComponent } from 'src/app/shared/components/readonly-hint-tooltip/readonly-hint-tooltip.component';
+import {
+  buildReadonlyEvaluationMessage,
+  canUserEditEvaluation,
+  isOtherTeacherEvaluation
+} from 'src/app/shared/utils/evaluation-permissions.util';
 /**
  * Pagina che visualizza l'elenco delle valutazioni.
  * Supporta filtraggio, modifica, visualizzazione PDF e altre azioni sulle valutazioni.
@@ -78,12 +84,29 @@ import { formatDbError } from 'src/app/shared/utils/db-error.util';
     IonCard,
     IonCardHeader,
     IonCardTitle,
-    IonCardContent
+    IonCardContent,
+    ReadonlyHintTooltipComponent
   ]
 })
-export class EvaluationsListPage implements OnInit {
-  userCanEdit(evaluation: Evaluation) {
-    return this.loggedUser()?.role === UsersRole.TEACHER && evaluation.teacherKey === this.loggedUser()?.key;
+export class EvaluationsListPage implements OnInit, OnDestroy {
+  private unsubscribers: Array<() => void> = [];
+  teachersMap = signal<Map<string, string>>(new Map());
+
+  userCanEdit(evaluation: Evaluation): boolean {
+    return canUserEditEvaluation(this.loggedUser(), evaluation);
+  }
+
+  isOtherTeacherEval(evaluation: Evaluation): boolean {
+    return isOtherTeacherEvaluation(this.loggedUser(), evaluation);
+  }
+
+  getReadonlyMessage(evaluation: Evaluation, action: 'generic' | 'edit' | 'delete' = 'generic'): string {
+    return buildReadonlyEvaluationMessage(this.getTeacherName(evaluation.teacherKey), action);
+  }
+
+  getTeacherName(teacherKey: string | undefined): string {
+    if (!teacherKey) return '';
+    return this.teachersMap().get(teacherKey) || '';
   }
   viewEvaluation(evaluation: Evaluation) {
     console.log("viewEvaluation", evaluation);
@@ -121,9 +144,13 @@ export class EvaluationsListPage implements OnInit {
           this.$activities.getActivities4teacherOnRealtime(user.key, (activities: ActivityModel[]) => {
             this.listaAttivita.set(activities);
           }, queryConditions);
-          this.$service.getEvaluationsOnRealtime((evaluations: Evaluation[]) => {
+          const unsubEvals = this.$service.getEvaluationsOnRealtime((evaluations: Evaluation[]) => {
             this.evaluationsList.set(evaluations);
+            void this.loadTeachersForEvaluations(evaluations);
           }, this.filterSignal());
+          if (typeof unsubEvals === 'function') {
+            this.unsubscribers.push(unsubEvals);
+          }
         }
         // aggiorno la lista studenti per classe
         this.$users.getUsersByClass(classKey, (students: UserModel[]) => {
@@ -169,21 +196,24 @@ export class EvaluationsListPage implements OnInit {
   private toaster = inject(ToasterService);
 
   async presentActionSheet(evaluation: Evaluation) {
-    const buttons = [];
-    
-    if (this.userCanEdit(evaluation)) {
-      buttons.push({
-        text: 'Modifica',
-        icon: 'create',
-        handler: () => this.editEvaluation(evaluation)
-      });
-    }
+    const canEdit = this.userCanEdit(evaluation);
+    const isOtherTeacher = this.isOtherTeacherEval(evaluation);
+    const buttons: any[] = [];
 
-    buttons.push({
-      text: 'Archivia',
-      icon: 'archive',
-      handler: () => this.archiveEvaluation(evaluation)
-    });
+    if (canEdit) {
+      buttons.push(
+        {
+          text: 'Modifica',
+          icon: 'create',
+          handler: () => this.editEvaluation(evaluation)
+        },
+        {
+          text: 'Archivia',
+          icon: 'archive',
+          handler: () => this.archiveEvaluation(evaluation)
+        }
+      );
+    }
 
     buttons.push({
       text: 'Visualizza',
@@ -197,12 +227,14 @@ export class EvaluationsListPage implements OnInit {
       handler: () => this.evaluationPdf(evaluation)
     });
 
-    buttons.push({
-      text: 'Elimina',
-      role: 'destructive',
-      icon: 'trash',
-      handler: () => this.deleteEvaluation(evaluation)
-    });
+    if (canEdit) {
+      buttons.push({
+        text: 'Elimina',
+        role: 'destructive',
+        icon: 'trash',
+        handler: () => this.deleteEvaluation(evaluation)
+      });
+    }
 
     buttons.push({
       text: 'Annulla',
@@ -212,6 +244,7 @@ export class EvaluationsListPage implements OnInit {
 
     const actionSheet = await this.actionSheetCtrl.create({
       header: 'Opzioni Valutazione',
+      subHeader: isOtherTeacher ? this.getReadonlyMessage(evaluation, 'generic') : undefined,
       buttons: buttons
     });
 
@@ -237,13 +270,51 @@ export class EvaluationsListPage implements OnInit {
         this.listaAttivita.set(activities);
       })
     }
-    this.$service.getEvaluationsOnRealtime((evaluations: Evaluation[]) => {
+    const unsubAll = this.$service.getEvaluationsOnRealtime((evaluations: Evaluation[]) => {
       console.log("evaluations", evaluations);
       this.evaluationsList.set(evaluations);
+      void this.loadTeachersForEvaluations(evaluations);
     });
+    if (typeof unsubAll === 'function') {
+      this.unsubscribers.push(unsubAll);
+    }
+  }
+
+  private async loadTeachersForEvaluations(evaluations: Evaluation[]): Promise<void> {
+    const uniqueKeys = [...new Set(evaluations.map(e => e.teacherKey).filter((k): k is string => !!k))];
+    const map = new Map<string, string>(this.teachersMap());
+    const missing = uniqueKeys.filter(k => !map.has(k));
+    if (missing.length === 0) return;
+
+    await Promise.all(
+      missing.map(async (key) => {
+        const teacher =
+          (typeof this.$users.fetchUserOnCache === 'function'
+            ? await this.$users.fetchUserOnCache(key)
+            : undefined) ||
+          (typeof this.$users.getUser === 'function'
+            ? await this.$users.getUser(key)
+            : undefined);
+        if (teacher) {
+          const fullName = `${teacher.lastName || ''} ${teacher.firstName || ''}`.trim();
+          if (fullName) {
+            map.set(key, fullName);
+          }
+        }
+      })
+    );
+    this.teachersMap.set(map);
   }
 
   async editEvaluation(evaluation: Evaluation) {
+    if (!this.userCanEdit(evaluation)) {
+      await this.toaster.presentToast({
+        message: this.getReadonlyMessage(evaluation, 'edit'),
+        duration: 3500,
+        position: 'bottom'
+      }, 'warning');
+      return;
+    }
     // Implement edit logic
     console.log('Editing evaluation:', evaluation);
     const modal = await this.modalCtrl.create({
@@ -257,12 +328,28 @@ export class EvaluationsListPage implements OnInit {
   }
 
   archiveEvaluation(evaluation: Evaluation) {
+    if (!this.userCanEdit(evaluation)) {
+      void this.toaster.presentToast({
+        message: this.getReadonlyMessage(evaluation, 'generic'),
+        duration: 3500,
+        position: 'bottom'
+      }, 'warning');
+      return;
+    }
     // Implement archive logic
     console.log('Archiving evaluation:', evaluation);
   }
 
   async deleteEvaluation(evaluation: Evaluation) {
     if (!evaluation?.key) return;
+    if (!this.userCanEdit(evaluation)) {
+      await this.toaster.presentToast({
+        message: this.getReadonlyMessage(evaluation, 'delete'),
+        duration: 3500,
+        position: 'bottom'
+      }, 'warning');
+      return;
+    }
 
     const alert = await this.alertCtrl.create({
       header: 'Conferma eliminazione',
@@ -298,5 +385,10 @@ export class EvaluationsListPage implements OnInit {
     });
 
     await alert.present();
+  }
+
+  ngOnDestroy() {
+    this.unsubscribers.forEach(unsub => unsub());
+    this.unsubscribers = [];
   }
 }

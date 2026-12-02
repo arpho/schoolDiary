@@ -18,9 +18,11 @@ import {
   IonTextarea,
   IonIcon,
   IonItemDivider,
-  IonBackButton
+  IonBackButton,
+  IonFab,
+  IonFabButton
 } from '@ionic/angular/standalone';
-import { add, trash, link, close, print } from 'ionicons/icons';
+import { add, trash, link, close, print, save, saveOutline } from 'ionicons/icons';
 import { addIcons } from 'ionicons';
 import { DocumentModel } from '../../classes/models/documentModel';
 import { HasUnsavedChanges } from 'src/app/shared/guards/pending-changes.guard';
@@ -34,7 +36,7 @@ import { EvaluationService } from '../services/evaluation/evaluation.service';
 import { EvaluateGridComponent } from 'src/app/pages/evaluations/components/evaluateGrid/evaluate-grid/evaluate-grid.component';
 import { UsersService } from 'src/app/shared/services/users.service';
 import { UserModel } from 'src/app/shared/models/userModel';
-import { ModalController } from '@ionic/angular';
+import { ModalController } from '@ionic/angular/standalone';
 import { ActivitiesService } from 'src/app/pages/activities/services/activities.service';
 import { ActivityModel } from 'src/app/pages/activities/models/activityModel';
 import { QueryCondition } from 'src/app/shared/models/queryCondition';
@@ -43,6 +45,9 @@ import { ActivityDialogComponent } from 'src/app/pages/activities/components/act
 import { ClassiService } from '../../classes/services/classi.service';
 import { SubjectModel } from 'src/app/pages/subjects-list/models/subjectModel';
 import { StudentDisabilityPopupComponent } from 'src/app/shared/components/student-disability-popup/student-disability-popup.component';
+import { ReadonlyHintTooltipComponent } from 'src/app/shared/components/readonly-hint-tooltip/readonly-hint-tooltip.component';
+import { UsersRole } from 'src/app/shared/models/usersRole';
+import { buildReadonlyEvaluationMessage } from 'src/app/shared/utils/evaluation-permissions.util';
 
 /**
  * Pagina/modale unificata per la creazione e modifica di una valutazione con Signal Forms.
@@ -73,9 +78,12 @@ import { StudentDisabilityPopupComponent } from 'src/app/shared/components/stude
     EvaluateGridComponent,
     IonIcon,
     IonItemDivider,
+    IonFab,
+    IonFabButton,
     FormField,
     FormRoot,
-    StudentDisabilityPopupComponent
+    StudentDisabilityPopupComponent,
+    ReadonlyHintTooltipComponent
   ]
 })
 export class EvaluationDialogPage implements OnInit, HasUnsavedChanges {
@@ -92,6 +100,9 @@ export class EvaluationDialogPage implements OnInit, HasUnsavedChanges {
   }
 
   hasUnsavedChanges(): boolean {
+    if (!this.canEdit()) {
+      return false;
+    }
     const formChanged = this.evaluationform().dirty() ||
       JSON.stringify(this.evaluationform().value()) !== this.initialFormValues;
     const docsChanged = JSON.stringify(this.enclosedDocuments()) !== this.initialEnclosedDocuments;
@@ -110,9 +121,39 @@ export class EvaluationDialogPage implements OnInit, HasUnsavedChanges {
   classesList = signal<ClasseModel[]>([]);
   subjects = signal<SubjectModel[]>([]);
   student = signal<UserModel>(new UserModel());
+  loggedUser = signal<UserModel | null>(null);
+  existingTeacherKey = signal<string>('');
+  authorTeacherName = signal<string>('');
   isGridValid = signal<boolean>(true);
   currentGrade = signal<number>(0);
   currentMaxGrade = signal<number>(0);
+
+  canEdit = computed(() => {
+    const user = this.loggedUser();
+    const ownerTeacherKey = this.existingTeacherKey();
+    // Per nuove valutazioni o se il proprietario non è presente, consente il salvataggio
+    if (!ownerTeacherKey || !user) {
+      return true;
+    }
+    if (user.role === UsersRole.ADMIN) {
+      return true;
+    }
+    if (user.role === UsersRole.TEACHER) {
+      return ownerTeacherKey === user.key;
+    }
+    if (user.role === UsersRole.STUDENT) {
+      return false;
+    }
+    return !user.key || ownerTeacherKey === user.key;
+  });
+
+  readonlyMessage = computed(() =>
+    buildReadonlyEvaluationMessage(this.authorTeacherName(), 'generic')
+  );
+
+  readonlySaveMessage = computed(() =>
+    buildReadonlyEvaluationMessage(this.authorTeacherName(), 'save')
+  );
 
   evaluationModel = signal({
     description: '',
@@ -154,20 +195,24 @@ export class EvaluationDialogPage implements OnInit, HasUnsavedChanges {
     private evaluationService: EvaluationService,
     private classiService: ClassiService
   ) {
-    addIcons({ add, trash, link, close, print });
+    addIcons({ add, trash, link, close, print, save, 'save-outline': saveOutline });
     this.markAsSaved();
 
+    let previousActivityKey = '';
     effect(() => {
-      const activityKey = this.evaluationModel().activityKey;
-      if (activityKey) {
+      const model = this.evaluationModel();
+      const activityKey = model.activityKey;
+      if (activityKey && activityKey !== previousActivityKey) {
+        previousActivityKey = activityKey;
         const activity = this.activities().find((a: ActivityModel) => a.key === activityKey);
-        if (activity) {
+        if (activity && !model.description && activity.title) {
           this.evaluationform().value.update(v => ({
             ...v,
-            activityKey,
-            description: v.description || activity.title || ''
+            description: activity.title
           }));
         }
+      } else if (!activityKey) {
+        previousActivityKey = '';
       }
     });
 
@@ -183,10 +228,12 @@ export class EvaluationDialogPage implements OnInit, HasUnsavedChanges {
   }
 
   addDocument() {
+    if (!this.canEdit()) return;
     this.enclosedDocuments.update(docs => [...docs, new DocumentModel()]);
   }
 
   removeDocument(index: number) {
+    if (!this.canEdit()) return;
     this.enclosedDocuments.update(docs => docs.filter((_, i) => i !== index));
   }
 
@@ -274,6 +321,14 @@ export class EvaluationDialogPage implements OnInit, HasUnsavedChanges {
   }
 
   async saveEvaluation() {
+    if (!this.canEdit()) {
+      this.toaster.presentToast({
+        message: this.readonlySaveMessage(),
+        position: 'top',
+        duration: 3500
+      }, 'warning');
+      return;
+    }
     if (!this.evaluationform().valid()) {
       this.toaster.presentToast({
         message: 'Compila tutti i campi obbligatori',
@@ -286,8 +341,11 @@ export class EvaluationDialogPage implements OnInit, HasUnsavedChanges {
     const evaluationData = this.evaluationform().value();
     try {
       const evaluation = new Evaluation(evaluationData);
-      const loggedUser = await this.$users.getLoggedUser();
-      if (loggedUser) {
+      const loggedUser = this.loggedUser() || await this.$users.getLoggedUser();
+      if (this.evaluationKey && this.existingTeacherKey()) {
+        // Preserva sempre il docente autore originale in caso di modifica
+        evaluation.teacherKey = this.existingTeacherKey();
+      } else if (loggedUser) {
         evaluation.teacherKey = loggedUser.key;
       } else if (this.teacherKey) {
         evaluation.teacherKey = this.teacherKey;
@@ -332,7 +390,7 @@ export class EvaluationDialogPage implements OnInit, HasUnsavedChanges {
 
   async ionViewWillEnter() {
     if (this.studentKey) {
-      const refreshedStudent = (await this.$users.fetchUser(this.studentKey)) || (await this.$users.getUser(this.studentKey));
+      const refreshedStudent = (await this.$users.fetchUser?.(this.studentKey)) || (await this.$users.getUser?.(this.studentKey));
       if (refreshedStudent) {
         this.student.set(refreshedStudent);
       }
@@ -346,13 +404,14 @@ export class EvaluationDialogPage implements OnInit, HasUnsavedChanges {
     this.evaluationKey = this.evaluationSignal().key || this.route.snapshot.paramMap?.get('evaluationKey') || this.route.snapshot.queryParams?.['evaluationKey'] || '';
 
     if (this.studentKey) {
-      const loadedStudent = (await this.$users.fetchUser(this.studentKey)) || (await this.$users.getUser(this.studentKey));
+      const loadedStudent = (await this.$users.fetchUser?.(this.studentKey)) || (await this.$users.getUser?.(this.studentKey));
       if (loadedStudent) {
         this.student.set(loadedStudent);
       }
     }
 
     const user = await this.$users.getLoggedUser();
+    this.loggedUser.set(user || null);
     const activeTeacherKey = this.teacherKey || user?.key || '';
 
     if (activeTeacherKey && this.classKey && this.$users.getSubjectsByTeacherAndClass) {
@@ -382,10 +441,14 @@ export class EvaluationDialogPage implements OnInit, HasUnsavedChanges {
 
     if (this.evaluationSignal().key) {
       this.evaluationKey = this.evaluationSignal().key;
+      this.existingTeacherKey.set(this.evaluationSignal().teacherKey || '');
       this.title.set('rivedi valutazione');
       this.classKey = this.evaluationSignal().classKey;
       this.studentKey = this.evaluationSignal().studentKey;
       this.activityKey = this.evaluationSignal().activityKey;
+      if (this.evaluationSignal().teacherKey) {
+        await this.loadAuthorTeacherName(this.evaluationSignal().teacherKey);
+      }
       this.evaluationform().value.update(v => ({
         ...v,
         description: this.evaluationSignal().description,
@@ -408,9 +471,13 @@ export class EvaluationDialogPage implements OnInit, HasUnsavedChanges {
 
     if (this.evaluationKey) {
       this.title.set('rivedi valutazione');
-      this.evaluationService.fetchEvaluation(this.evaluationKey).then((evaluation: Evaluation) => {
+      this.evaluationService.fetchEvaluation(this.evaluationKey).then(async (evaluation: Evaluation) => {
         if (!evaluation) return;
         this.valutazione = evaluation;
+        if (evaluation.teacherKey) {
+          this.existingTeacherKey.set(evaluation.teacherKey);
+          await this.loadAuthorTeacherName(evaluation.teacherKey);
+        }
         this.evaluationform().value.update(v => ({
           ...v,
           description: evaluation.description,
@@ -429,6 +496,19 @@ export class EvaluationDialogPage implements OnInit, HasUnsavedChanges {
       });
     } else {
       this.title.set('Nuova valutazione');
+    }
+  }
+
+  private async loadAuthorTeacherName(teacherKey: string): Promise<void> {
+    const author =
+      (typeof this.$users.fetchUserOnCache === 'function'
+        ? await this.$users.fetchUserOnCache(teacherKey)
+        : undefined) ||
+      (typeof this.$users.getUser === 'function'
+        ? await this.$users.getUser(teacherKey)
+        : undefined);
+    if (author) {
+      this.authorTeacherName.set(`${author.lastName || ''} ${author.firstName || ''}`.trim());
     }
   }
 }
