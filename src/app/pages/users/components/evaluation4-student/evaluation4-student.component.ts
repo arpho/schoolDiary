@@ -76,8 +76,6 @@ import { UserModel } from 'src/app/shared/models/userModel';
 import { UsersService } from 'src/app/shared/services/users.service';
 import { SubjectService } from 'src/app/pages/subjects-list/services/subjects/subject.service';
 import { SubjectModel } from 'src/app/pages/subjects-list/models/subjectModel';
-import { Evaluation2PdfComponent } from 'src/app/pages/evaluations/components/evaluation2-pdf/evaluation2-pdf.component';
-import { EvaluationPage } from 'src/app/pages/evaluations/evaluation/evaluation.page';
 import { Router } from '@angular/router';
 import { ActionSheetController, AlertController, ToastController } from '@ionic/angular/standalone';
 /**
@@ -89,7 +87,7 @@ import { ActionSheetController, AlertController, ToastController } from '@ionic/
   templateUrl: './evaluation4-student.component.html',
   styleUrls: ['./evaluation4-student.component.scss'],
   standalone: true,
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     CommonModule,
     IonGrid,

@@ -1,4 +1,5 @@
-import { Injectable, inject } from '@angular/core';
+import { Injectable, inject, signal } from '@angular/core';
+import { toObservable } from '@angular/core/rxjs-interop';
 import {
   Firestore,
   collection,
@@ -6,17 +7,12 @@ import {
   setDoc,
   where,
   query,
-  getDocs,
   addDoc,
   getDoc,
   onSnapshot,
-  deleteDoc,
-  DocumentReference,
-  DocumentData
+  deleteDoc
 } from '@angular/fire/firestore';
-import { Subject } from 'rxjs';
 import { SubjectModel } from '../../models/subjectModel';
-import { BehaviorSubject, Observable } from 'rxjs';
 import { QueryCondition } from 'src/app/shared/models/queryCondition';
 
 /**
@@ -30,9 +26,9 @@ export class SubjectService {
   private firestore = inject(Firestore);
   private collectionName = 'subjects';
 
-  // BehaviorSubject per gestire lo stato delle materie
-  private subjectsSubject = new BehaviorSubject<SubjectModel[]>([]);
-  public subjects$ = this.subjectsSubject.asObservable();
+  // Signal per gestire lo stato reattivo delle materie
+  readonly subjects = signal<SubjectModel[]>([]);
+  public readonly subjects$ = toObservable(this.subjects);
 
   // Store Firebase API functions to avoid injection context warnings
   private collectionFn = collection;
@@ -61,7 +57,6 @@ export class SubjectService {
     return subject;
   }
 
-  private unsubscribeSubject = new Subject<void>();
   private currentSubscription: (() => void) | null = null;
 
   /**
@@ -71,8 +66,10 @@ export class SubjectService {
    * @returns Unsubscribe function.
    */
   fetchSubjectListOnRealTime(callback: (subjects: SubjectModel[]) => void, queries: QueryCondition[] = []): () => void {
-    // Annulla la sottoscrizione precedente
-    this.unsubscribeSubject.next();
+    if (this.currentSubscription) {
+      this.currentSubscription();
+      this.currentSubscription = null;
+    }
 
     let q = this.queryFn(this.collectionFn(this.firestore, this.collectionName));
     if (queries.length > 0) {
@@ -85,11 +82,13 @@ export class SubjectService {
 
     const unsubscribe = this.onSnapshotFn(q, {
       next: (snapshot) => {
-        subjects.length = 0; // Svuota l'array mantenendo il riferimento
+        subjects.length = 0;
         snapshot.forEach((docSnap) => {
           subjects.push(new SubjectModel(docSnap.data()).setKey(docSnap.id));
         });
-        callback([...subjects]); // Invia una copia dell'array
+        const copy = [...subjects];
+        this.subjects.set(copy);
+        callback(copy);
       },
       error: (error) => console.error("Error fetching subjects:", error)
     });

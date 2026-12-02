@@ -27,7 +27,7 @@ import { formatDbError } from 'src/app/shared/utils/db-error.util';
   templateUrl: './activities-list.page.html',
   styleUrls: ['./activities-list.page.scss'],
   standalone: true,
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     IonContent,
     IonHeader,

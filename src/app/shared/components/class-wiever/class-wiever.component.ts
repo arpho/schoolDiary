@@ -9,7 +9,7 @@ import { ClasseModel } from '../../../pages/classes/models/classModel';
 @Component({
   selector: 'app-class-wiever',
   templateUrl: './class-wiever.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: ['./class-wiever.component.scss'],
 })
 export class ClassViewerComponent {

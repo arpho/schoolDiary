@@ -7,7 +7,7 @@ import { Component, ChangeDetectionStrategy } from '@angular/core';
 @Component({
   //selector: 'app-dashboard-teacher',
   templateUrl: './dashboard-teacher.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: ['./dashboard-teacher.scss']
 })
 export class DashboardTeacherComponent {

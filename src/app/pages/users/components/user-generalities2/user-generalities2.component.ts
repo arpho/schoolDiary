@@ -1,5 +1,5 @@
 
-import { ChangeDetectorRef, Component, effect, input, OnInit, signal, ChangeDetectionStrategy, computed } from '@angular/core';
+import { Component, effect, input, OnInit, signal, ChangeDetectionStrategy, computed } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { form, schema, FormField, FormRoot } from '@angular/forms/signals';
 import { ClassiService } from 'src/app/pages/classes/services/classi.service';
@@ -109,8 +109,7 @@ export class UserGeneralities2Component implements OnInit {
   constructor(
     private $users: UsersService,
     private $classes: ClassiService,
-    private toaster: ToasterService,
-    private cdr: ChangeDetectorRef
+    private toaster: ToasterService
   ) {
     addIcons({
       'save': saveOutline,
@@ -162,12 +161,7 @@ export class UserGeneralities2Component implements OnInit {
   });
 
   ngOnInit() {
-    this.cdr.detectChanges();
     this.rolesValue = Object.values(UsersRole).filter(v => typeof v === 'number');
-  }
-
-  ngAfterViewInit() {
-    setTimeout(() => this.cdr.detectChanges());
   }
 
   generatePassword(): string {
@@ -384,7 +378,6 @@ export class UserGeneralities2Component implements OnInit {
         }
 
         this.usersClasses.set(user.assignedClasses || []);
-        this.cdr.detectChanges();
       } catch (error) {
         console.error("Errore sincronizzazione form:", error);
       }

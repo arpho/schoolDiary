@@ -1,7 +1,7 @@
-import { Component, Input, inject, ChangeDetectorRef, ChangeDetectionStrategy } from '@angular/core';
+import { Component, Input, inject, ChangeDetectionStrategy, signal } from '@angular/core';
 import { EventType } from '../../../pages/agenda/models/agendaEvent';
 import { CommonModule } from '@angular/common';
-import { FormsModule, ReactiveFormsModule } from '@angular/forms';
+import { FormsModule } from '@angular/forms';
 import {
   IonHeader,
   IonToolbar,
@@ -270,7 +270,6 @@ import { formatDbError } from '../../utils/db-error.util';
   imports: [
     CommonModule,
     FormsModule,
-    ReactiveFormsModule,
     IonHeader,
     IonToolbar,
     IonTitle,
@@ -284,16 +283,13 @@ import { formatDbError } from '../../utils/db-error.util';
     IonSelectOption,
     IonButton,
     IonButtons,
-    IonDatetimeButton,
     IonModal,
     IonToggle,
     IonIcon,
     IonNote,
-    IonText,
-    IonAccordion,
-    IonAccordionGroup
+    IonText
   ] as any[],
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [`
     ion-modal.datetime-modal {
       --height: auto;
@@ -419,20 +415,29 @@ export class AgendaEventInputComponent {
   private classiService = inject(ClassiService);
   private usersService = inject(UsersService);
   private subjectService = inject(SubjectService);
-  private cdr = inject(ChangeDetectorRef);
   private toaster = inject(ToasterService);
 
   loggedUser: UserModel | null = null;
-  subjects: SubjectModel[] = [];
+  private readonly subjectsSig = signal<SubjectModel[]>([]);
+  private readonly classesSig = signal<ClasseModel[]>([]);
+  private readonly studentsSig = signal<UserModel[]>([]);
+  private readonly selectedStudentKeysSig = signal<string[]>([]);
+
+  get subjects(): SubjectModel[] { return this.subjectsSig(); }
+  set subjects(val: SubjectModel[]) { this.subjectsSig.set(val); }
+
   subjectKey: string = '';
 
-  // Lista delle classi disponibili
-  classes: ClasseModel[] = [];
+  get classes(): ClasseModel[] { return this.classesSig(); }
+  set classes(val: ClasseModel[]) { this.classesSig.set(val); }
+
   selectedClassKey: string[] = [];
 
-  // Lista degli studenti disponibili
-  students: UserModel[] = [];
-  selectedStudentKeys: string[] = [];
+  get students(): UserModel[] { return this.studentsSig(); }
+  set students(val: UserModel[]) { this.studentsSig.set(val); }
+
+  get selectedStudentKeys(): string[] { return this.selectedStudentKeysSig(); }
+  set selectedStudentKeys(val: string[]) { this.selectedStudentKeysSig.set(val); }
   private studentsUnsubscribe?: () => void;
 
   title = '';
@@ -703,7 +708,6 @@ export class AgendaEventInputComponent {
       this.students = [...this.preloadedStudents].sort((a, b) => (a.lastName || '').localeCompare(b.lastName || ''));
       const availableKeys = new Set(this.students.map(s => s.key));
       this.selectedStudentKeys = this.selectedStudentKeys.filter(key => availableKeys.has(key));
-      this.cdr.detectChanges();
       return;
     }
 
@@ -720,7 +724,6 @@ export class AgendaEventInputComponent {
         // Rimuove eventuali studenti selezionati che non fanno più parte delle classi scelte
         const availableKeys = new Set(this.students.map(s => s.key));
         this.selectedStudentKeys = this.selectedStudentKeys.filter(key => availableKeys.has(key));
-        this.cdr.detectChanges();
       }, [new QueryCondition('classKey', 'in', this.selectedClassKey)]);
     } else {
       this.students = [];

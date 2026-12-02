@@ -1,4 +1,4 @@
-import { Component, EventEmitter, inject, Input, OnInit, Output, signal, effect, OnChanges, ChangeDetectionStrategy } from '@angular/core';
+import { Component, inject, Input, OnInit, output, signal, OnChanges, ChangeDetectionStrategy } from '@angular/core';
 import { ClasseModel } from '../../models/classModel';
 import { AssignedClass } from '../../../subjects-list/models/assignedClass';
 import { SubjectModel } from '../../../subjects-list/models/subjectModel';
@@ -17,7 +17,7 @@ import { settingsOutline, schoolOutline, recording } from 'ionicons/icons';
   templateUrl: './class-viewer.component.html',
   styleUrls: ['./class-viewer.component.scss'],
   standalone: true,
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     IonCardContent,
     IonCardHeader,
@@ -31,7 +31,7 @@ import { settingsOutline, schoolOutline, recording } from 'ionicons/icons';
 export class ClassViewerComponent implements OnInit, OnChanges {
   @Input() classe: ClasseModel | AssignedClass = new ClasseModel();
   @Input() editable: boolean = false;
-  @Output() onEdit = new EventEmitter<void>();
+  onEdit = output<void>();
 
   resolvedSubjects = signal<SubjectModel[]>([]);
   allSubjects = signal<SubjectModel[]>([]);

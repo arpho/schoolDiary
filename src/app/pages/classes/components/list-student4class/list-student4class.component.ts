@@ -62,7 +62,7 @@ import { AgendaEventInputComponent } from 'src/app/shared/components/agenda-even
   templateUrl: './list-student4class.component.html',
   styleUrls: ['./list-student4class.component.scss'],
   standalone: true,
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     IonList,
     IonItem,

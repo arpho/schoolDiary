@@ -1,13 +1,12 @@
 import {
-  Component,
-  computed,
-  EventEmitter,
-  Input,
-  model,
-  OnInit,
-  Output,
-  signal,
-  ChangeDetectionStrategy
+    Component,
+    computed,
+    Input,
+    model,
+    OnInit,
+    output,
+    signal,
+    ChangeDetectionStrategy
 } from '@angular/core';
 import { IonTab, IonTabs, IonContent, IonHeader, IonTitle, IonToolbar, IonCard, IonCardContent, IonCardHeader, IonCardTitle, IonButton, IonIcon, IonLabel, IonTabBar, IonTabButton, IonTextarea, IonItem, IonList, IonFab, IonFabButton, IonFabList } from '@ionic/angular/standalone';
 import { Criterio } from 'src/app/shared/models/criterio';
@@ -61,13 +60,13 @@ export class IndicatorsDialogComponent implements OnInit {
     @Input() indicatore!: Indicatore;
 
     indicatorModel = signal({
-      descrizione: '',
-      valore: ''
+        descrizione: '',
+        valore: ''
     });
 
     indicatorForm = form(this.indicatorModel, schema((s) => {
-      required(s.descrizione);
-      required(s.valore);
+        required(s.descrizione);
+        required(s.valore);
     }));
 
     criteri = signal<Criterio[]>([]);
@@ -75,7 +74,7 @@ export class IndicatorsDialogComponent implements OnInit {
     constructor(
         private alertController: AlertController,
         private modalController: ModalController
-    ) {}
+    ) { }
 
     async selectCriterio(criterio: Criterio, index: number) {
         console.log("selectCriterio", criterio, index);
@@ -157,9 +156,9 @@ export class IndicatorsDialogComponent implements OnInit {
         return ` inserisci i criteri per
     ${this.indicatorModel().descrizione}`;
     });
-    
-    @Output() indicatorpushed = new EventEmitter<Indicatore>();
-    
+
+    indicatorpushed = output<Indicatore>();
+
     pushIndicator() {
         console.log("pushIndicator");
         const indicatore = new Indicatore({
@@ -175,10 +174,12 @@ export class IndicatorsDialogComponent implements OnInit {
     ngOnInit(): void {
         console.log("indicatorsDialog ngOnInit", this.indicatore);
         this.criteri.set(this.indicatore?.criteri || []);
-        
-        this.indicatorForm().value.update(v => ({...v, ...({
-          descrizione: this.indicatore?.descrizione || '',
-          valore: this.indicatore?.valore || ''
-        })}));
+
+        this.indicatorForm().value.update(v => ({
+            ...v, ...({
+                descrizione: this.indicatore?.descrizione || '',
+                valore: this.indicatore?.valore || ''
+            })
+        }));
     }
 }

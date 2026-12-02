@@ -11,7 +11,7 @@ import { IonImg } from "@ionic/angular/standalone";
   templateUrl: './home-square.component.html',
   styleUrls: ['./home-square.component.scss'],
   standalone: true,
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [IonImg]
 })
 export class HomeSquareComponent implements OnInit {

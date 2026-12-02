@@ -2,8 +2,7 @@ import { Component, computed, OnInit, signal, CUSTOM_ELEMENTS_SCHEMA, inject, Ch
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActionSheetController, AlertController } from '@ionic/angular/standalone';
 import { CommonModule } from '@angular/common';
-import { FormBuilder, FormGroup, ReactiveFormsModule, FormsModule } from '@angular/forms';
-import { debounceTime, distinctUntilChanged } from 'rxjs/operators';
+import { FormsModule } from '@angular/forms';
 import {
   IonContent,
   IonHeader,
@@ -11,7 +10,6 @@ import {
   IonToolbar,
   IonCard,
   IonIcon,
-  IonList,
   IonItem,
   IonBackButton,
   IonSearchbar,
@@ -55,18 +53,16 @@ import { ClasseModel } from '../../classes/models/classModel';
     IonToolbar,
     CommonModule,
     FormsModule,
-    ReactiveFormsModule,
     IonItem,
     IonCard,
     IonIcon,
-    IonList,
     IonBackButton,
     IonSearchbar,
     IonSelect,
     IonSelectOption,
     IonLabel
   ],
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   schemas: [CUSTOM_ELEMENTS_SCHEMA]
 })
 export class UsersListPage implements OnInit {
@@ -153,56 +149,42 @@ export class UsersListPage implements OnInit {
   private readonly usersService = inject(UsersService);
   private readonly router = inject(Router);
   private readonly toaster = inject(ToasterService);
-  private readonly fb = inject(FormBuilder);
   private readonly classesService = inject(ClassiService);
   private readonly actionSheetController = inject(ActionSheetController);
   private readonly alertController = inject(AlertController);
 
   userList = signal<UserModel[]>([]);
   classes = toSignal(this.classesService.getClassiOnRealtime(), { initialValue: [] });
-  usersRole = UsersRole; // Make UsersRole available in template
+  usersRole = UsersRole;
 
-  filterUserForm = this.fb.group({
-    searchTerm: [''],
-    selectedClass: [''],
-    selectedRole: ['']
-  });
-
-  filterValues = toSignal(
-    this.filterUserForm.valueChanges.pipe(
-      debounceTime(300),
-      distinctUntilChanged()
-    ),
-    { initialValue: { searchTerm: '', selectedClass: '', selectedRole: '' } }
-  );
+  searchTerm = signal<string>('');
+  selectedClass = signal<string>('');
+  selectedRole = signal<string | number>('');
 
   users2BeShown = computed(() => {
     const list = this.userList();
-    const values = this.filterValues();
-    const searchTerm = values?.searchTerm?.toLowerCase() || '';
-    const selectedClass = values?.selectedClass || '';
-    const selectedRole = values?.selectedRole ? parseInt(values.selectedRole) : null;
+    const term = this.searchTerm().toLowerCase().trim();
+    const classFilter = this.selectedClass();
+    const rawRole = this.selectedRole();
+    const roleFilter = rawRole !== '' && rawRole !== null && rawRole !== undefined ? Number(rawRole) : null;
 
     let filteredUsers = list;
 
-    // Filtro per testo
-    if (searchTerm) {
+    if (term) {
       filteredUsers = filteredUsers.filter(user =>
-        user.firstName?.toLowerCase().includes(searchTerm) ||
-        user.lastName?.toLowerCase().includes(searchTerm) ||
-        user.email?.toLowerCase().includes(searchTerm) ||
-        this.factoryName(user).toLowerCase().includes(searchTerm)
+        user.firstName?.toLowerCase().includes(term) ||
+        user.lastName?.toLowerCase().includes(term) ||
+        user.email?.toLowerCase().includes(term) ||
+        this.factoryName(user).toLowerCase().includes(term)
       );
     }
 
-    // Filtro per classe
-    if (selectedClass) {
-      filteredUsers = filteredUsers.filter(user => user.classKey === selectedClass);
+    if (classFilter) {
+      filteredUsers = filteredUsers.filter(user => user.classKey === classFilter);
     }
 
-    // Filtro per ruolo
-    if (selectedRole !== null) {
-      filteredUsers = filteredUsers.filter(user => user.role === selectedRole);
+    if (roleFilter !== null && !Number.isNaN(roleFilter)) {
+      filteredUsers = filteredUsers.filter(user => user.role === roleFilter);
     }
 
     return [...filteredUsers].sort((a, b) => this.factoryName(a).localeCompare(this.factoryName(b)));

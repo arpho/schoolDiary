@@ -1,32 +1,25 @@
-import { Component, effect, model, OnInit, signal, ChangeDetectionStrategy } from '@angular/core';
-import { FormControl, FormGroup } from '@angular/forms';
+import { Component, model, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { ClasseModel } from 'src/app/pages/classes/models/classModel';
 import { QueryCondition } from 'src/app/shared/models/queryCondition';
 import { UserModel } from 'src/app/shared/models/userModel';
-
-import { FormsModule, ReactiveFormsModule } from '@angular/forms';
+import { FormsModule } from '@angular/forms';
 import {
   IonButtons,
-  IonContent,
-  IonHeader,
-  IonTitle,
-  IonToolbar,
   IonItem,
   IonLabel,
   IonInput,
   IonSelect,
   IonSelectOption,
-  IonDatetime,
   IonButton,
   IonList,
-
   IonIcon
 } from '@ionic/angular/standalone';
 import { ActivityModel } from 'src/app/pages/activities/models/activityModel';
 import { addIcons } from 'ionicons';
 import { refreshOutline } from 'ionicons/icons';
+
 /**
- * Componente popup per il filtraggio delle valutazioni.
+ * Componente popup per il filtraggio delle valutazioni basato su Signal models.
  * Permette di filtrare per classe, studente, attività e testo libero.
  */
 @Component({
@@ -34,101 +27,66 @@ import { refreshOutline } from 'ionicons/icons';
   templateUrl: './filter-popup.component.html',
   styleUrls: ['./filter-popup.component.scss'],
   standalone: true,
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     FormsModule,
-    ReactiveFormsModule,
     IonButtons,
-    IonContent,
-    IonHeader,
-    IonTitle,
-    IonToolbar,
     IonItem,
     IonLabel,
     IonInput,
     IonSelect,
     IonSelectOption,
-    IonDatetime,
     IonButton,
     IonList,
     IonIcon
-]
+  ]
 })
 export class FilterPopupComponent implements OnInit {
+  filter = model<QueryCondition[]>([]);
+  listaClassi = model<ClasseModel[]>([]);
+  listaStudenti = model<UserModel[]>([]);
+  listaAttivita = model<ActivityModel[]>([]);
+
+  classKey = model<string>('');
+  studentKey = model<string>('');
+  activityKey = model<string>('');
+  fullText = model<string>('');
+
+  constructor() {
+    addIcons({
+      refresh: refreshOutline,
+    });
+  }
+
+  ngOnInit() {
+    this.classKey.set(this.filter().find((c: QueryCondition) => c.field === 'classKey')?.value || '');
+    this.studentKey.set(this.filter().find((c: QueryCondition) => c.field === 'studentKey')?.value || '');
+    this.activityKey.set(this.filter().find((c: QueryCondition) => c.field === 'activityKey')?.value || '');
+    this.fullText.set(this.filter().find((c: QueryCondition) => c.field === 'fullText')?.value || '');
+  }
+
+  onFieldChange(field: 'classKey' | 'studentKey' | 'activityKey' | 'fullText', value: string) {
+    if (field === 'classKey') this.classKey.set(value);
+    if (field === 'studentKey') this.studentKey.set(value);
+    if (field === 'activityKey') this.activityKey.set(value);
+    if (field === 'fullText') this.fullText.set(value);
+    this.syncFilter();
+  }
+
   resetFilter() {
     this.classKey.set('');
     this.studentKey.set('');
     this.activityKey.set('');
     this.fullText.set('');
-    this.filterform.patchValue({
-      classKey: '',
-      studentKey: '',
-      activityKey: '',
-      fullText: '',
-    });
-  }
-  // Usa model invece di input per i parametri
-  filter = model<QueryCondition[]>([]);
-  listaClassi = model<ClasseModel[]>([]);
-  listaStudenti = model<UserModel[]>([]);
-
-  // Usa model per i valori del form
-  classKey = model<string>('');
-  studentKey = model<string>('');
-  activityKey = model<string>('');
-  fullText = model<string>('');
-  listaAttivita = model<ActivityModel[]>([]);
-
-  filterform: FormGroup = new FormGroup({
-    classKey: new FormControl(''),
-    studentKey: new FormControl(''),
-    activityKey: new FormControl(''),
-    fullText: new FormControl(''),
-  });
-
-  constructor() {
-    addIcons({
-      refresh: refreshOutline,
-    })
-    effect(() => {
-      console.log("listaClassi", this.listaClassi());
-      console.log("filter", this.filter());
-      console.log("listaAttivita", this.listaAttivita());
-      console.log("listaStudenti", this.listaStudenti());
-    })
+    this.filter.set([]);
   }
 
-
-  ngOnInit() {
-
-
-    // Usa i metodi model per aggiornare i valori
-    this.classKey.set(this.filter().find((condition: QueryCondition) => condition.field === 'classKey')?.value || '');
-    this.studentKey.set(this.filter().find((condition: QueryCondition) => condition.field === 'studentKey')?.value || '');
-    this.activityKey.set(this.filter().find((condition: QueryCondition) => condition.field === 'activityKey')?.value || '');
-    this.fullText.set(this.filter().find((condition: QueryCondition) => condition.field === 'fullText')?.value || '');
-
-    // Aggiorna il form con i valori dei model
-    this.filterform.patchValue({
-      classKey: this.classKey(),
-      studentKey: this.studentKey(),
-      activityKey: this.activityKey(),
-      fullText: this.fullText()
-    });
-    this.filterform.valueChanges.subscribe((value) => {
-      console.log("value", value);
-      this.classKey.set(value.classKey);
-      this.studentKey.set(value.studentKey);
-      this.activityKey.set(value.activityKey);
-      this.fullText.set(value.fullText);
-      this.filter.set([
-        new QueryCondition('classKey', '==', value.classKey),
-        new QueryCondition('studentKey', '==', value.studentKey),
-        new QueryCondition('activityKey', '==', value.activityKey),
-        new QueryCondition('fullText', '==', value.fullText)
-      ].filter((condition: QueryCondition) => condition.value !== ''));
-      console.log("filter", this.filter());
-    });
+  private syncFilter() {
+    this.filter.set([
+      new QueryCondition('classKey', '==', this.classKey()),
+      new QueryCondition('studentKey', '==', this.studentKey()),
+      new QueryCondition('activityKey', '==', this.activityKey()),
+      new QueryCondition('fullText', '==', this.fullText())
+    ].filter((condition: QueryCondition) => condition.value !== ''));
   }
-
 }

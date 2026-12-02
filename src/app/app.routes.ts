@@ -109,8 +109,9 @@ export const routes: Routes = [
   },
   {
     path: 'evaluation/:studentKey/:classKey/:teacherKey',
-    loadComponent: () => import('./pages/evaluations/components/evaluation4pages/evaluation4pages.component').then(m => m.Evaluation4pagesComponent),
+    loadComponent: () => import('./pages/evaluations/evaluation-dialog/evaluation-dialog.page').then(m => m.EvaluationDialogPage),
     canActivate: [authGuard, roleGuard],
+    canDeactivate: [pendingChangesGuard],
     data: { roles: [UsersRole.ADMIN, UsersRole.TEACHER] }
   },
   {

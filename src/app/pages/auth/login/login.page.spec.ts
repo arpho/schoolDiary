@@ -1,10 +1,9 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { LoginPage } from './login.page';
-import { AngularFireAuth } from '@angular/fire/compat/auth';
 import { ActivatedRoute, provideRouter } from '@angular/router';
-import { FIREBASE_OPTIONS } from '@angular/fire/compat';
 import { Firestore } from '@angular/fire/firestore';
 import { ToasterService } from 'src/app/shared/services/toaster.service';
+import { AuthService } from 'src/app/shared/services/auth.service';
 import { IonicModule } from '@ionic/angular';
 
 describe('LoginPage', () => {
@@ -15,7 +14,7 @@ describe('LoginPage', () => {
     presentToast: jasmine.createSpy('presentToast')
   };
 
-  const angularFireAuthMock = {
+  const authServiceMock = {
     signInWithEmailAndPassword: jasmine.createSpy('signInWithEmailAndPassword').and.returnValue(Promise.resolve({ user: { uid: '123' } }))
   };
 
@@ -23,11 +22,10 @@ describe('LoginPage', () => {
     await TestBed.configureTestingModule({
       imports: [IonicModule.forRoot(), LoginPage],
       providers: [
-        { provide: AngularFireAuth, useValue: angularFireAuthMock },
+        { provide: AuthService, useValue: authServiceMock },
         { provide: ToasterService, useValue: toasterServiceMock },
         provideRouter([]),
         { provide: ActivatedRoute, useValue: { snapshot: { paramMap: { get: () => null } } } },
-        { provide: FIREBASE_OPTIONS, useValue: { apiKey: 'test' } },
         { provide: Firestore, useValue: {} }
       ]
     }).compileComponents();

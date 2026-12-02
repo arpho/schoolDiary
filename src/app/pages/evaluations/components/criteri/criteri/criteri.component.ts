@@ -1,6 +1,6 @@
-import { Component, EventEmitter, Input, OnInit, Output, ChangeDetectionStrategy } from '@angular/core';
+import { Component, Input, OnInit, output, ChangeDetectionStrategy } from '@angular/core';
 import { Criterio } from 'src/app/shared/models/criterio';
-import { IonList, IonItem, AlertInput, AlertController } from "@ionic/angular/standalone";
+import { IonList, IonItem, AlertController } from "@ionic/angular/standalone";
 
 /**
  * Componente per la visualizzazione e selezione dei criteri di valutazione.
@@ -11,15 +11,14 @@ import { IonList, IonItem, AlertInput, AlertController } from "@ionic/angular/st
   templateUrl: './criteri.component.html',
   styleUrls: ["./criteri.component.scss"],
   standalone: true,
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     IonList,
     IonItem,
-
   ],
 })
 export class CriteriComponent implements OnInit {
-  @Output() selectedcriterio = new EventEmitter<number>();
+  selectedcriterio = output<number>();
   async selectedCriterio(_t3: Criterio) {
     const alert = await this.alertCtrl.create({
       header: 'Confermi il puteggio del criterio?',

@@ -50,7 +50,7 @@ import { formatDbError } from 'src/app/shared/utils/db-error.util';
   templateUrl: './list-activities4class.component.html',
   styleUrls: ['./list-activities4class.component.scss'],
   standalone: true,
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     CommonModule,
     DatePipe,

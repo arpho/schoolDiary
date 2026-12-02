@@ -22,7 +22,7 @@ import { formatDbError } from 'src/app/shared/utils/db-error.util';
   templateUrl: './student-avatar.component.html',
   styleUrls: ['./student-avatar.component.scss'],
   standalone: true,
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     ImageCropperComponent,
     IonButton,

@@ -71,10 +71,11 @@ describe('ActivityDetailComponent', () => {
 
   it('should submit an ActivityModel instance to updateActivity when saving changes', async () => {
     component.toggleEditMode();
-    component.activityForm.patchValue({
+    component.activityModel.update(v => ({
+      ...v,
       title: 'Titolo aggiornato',
       description: 'Descrizione aggiornata valida'
-    });
+    }));
 
     await component.onSubmit();
 
@@ -94,10 +95,11 @@ describe('ActivityDetailComponent', () => {
   it('should display an exhaustive error toast when updateActivity fails', async () => {
     updateActivitySpy.and.returnValue(Promise.reject({ code: 'permission-denied', message: 'Missing or insufficient permissions.' }));
     component.toggleEditMode();
-    component.activityForm.patchValue({
+    component.activityModel.update(v => ({
+      ...v,
       title: 'Titolo aggiornato',
       description: 'Descrizione aggiornata valida'
-    });
+    }));
 
     await component.onSubmit();
 

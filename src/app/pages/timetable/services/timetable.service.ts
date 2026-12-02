@@ -1,4 +1,5 @@
-import { Injectable, inject } from '@angular/core';
+import { Injectable, inject, signal } from '@angular/core';
+import { toObservable } from '@angular/core/rxjs-interop';
 import {
     Firestore,
     collection,
@@ -11,9 +12,7 @@ import {
     onSnapshot,
     deleteDoc,
 } from '@angular/fire/firestore';
-import { Subject } from 'rxjs';
 import { TimetableModel } from '../models/timetable.model';
-import { BehaviorSubject } from 'rxjs';
 import { QueryCondition } from 'src/app/shared/models/queryCondition';
 
 /**
@@ -27,9 +26,9 @@ export class TimetableService {
     private firestore = inject(Firestore);
   private collectionName = 'timetable';
 
-  // BehaviorSubject per gestire lo stato dell'orario
-  private timetableSubject = new BehaviorSubject<TimetableModel[]>([]);
-  public timetable$ = this.timetableSubject.asObservable();
+  // Signal per gestire lo stato reattivo dell'orario
+  readonly timetable = signal<TimetableModel[]>([]);
+  public readonly timetable$ = toObservable(this.timetable);
 
   // Store Firebase API functions to avoid injection context warnings and allow mocking in tests
   private collectionFn = collection;
@@ -57,7 +56,6 @@ export class TimetableService {
         return timetableItem;
     }
 
-    private unsubscribeTimetable = new Subject<void>();
     private currentSubscription: (() => void) | null = null;
 
     /**
@@ -67,8 +65,10 @@ export class TimetableService {
      * @returns Unsubscribe function.
      */
     fetchTimetableListOnRealTime(callback: (timetable: TimetableModel[]) => void, queries: QueryCondition[] = []): () => void {
-        // Annulla la sottoscrizione precedente
-        this.unsubscribeTimetable.next();
+        if (this.currentSubscription) {
+            this.currentSubscription();
+            this.currentSubscription = null;
+        }
 
     let q = this.queryFn(this.collectionFn(this.firestore, this.collectionName));
     if (queries.length > 0) {
@@ -81,11 +81,13 @@ export class TimetableService {
 
     const unsubscribe = this.onSnapshotFn(q, {
       next: (snapshot) => {
-                timetableList.length = 0; // Svuota l'array mantenendo il riferimento
+                timetableList.length = 0;
                 snapshot.forEach((docSnap) => {
                     timetableList.push(new TimetableModel(docSnap.data()).setKey(docSnap.id));
                 });
-                callback([...timetableList]); // Invia una copia dell'array
+                const copy = [...timetableList];
+                this.timetable.set(copy);
+                callback(copy);
             },
             error: (error) => console.error("Error fetching timetable:", error)
         });

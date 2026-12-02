@@ -3,11 +3,10 @@
   <ion-button (click)="resetFilter()"> <ion-icon name="refresh"></ion-icon>reset filtro</ion-button>
 </ion-buttons>
 }
-<form [formGroup]="filterform">
 <ion-list>
   <ion-item>
     <ion-label position="floating"> filtra per classe</ion-label>
-    <ion-select formControlName="classKey" >
+    <ion-select [value]="classKey()" (ionChange)="onFieldChange('classKey', $event.detail.value ?? '')">
       @for(classe of listaClassi(); track $index){
       <ion-select-option [value]="classe.key">
         {{classe.classe}} {{classe.year}}
@@ -17,7 +16,7 @@
   </ion-item>
   <ion-item>
     <ion-label position="floating"> filtra per attività</ion-label>
-    <ion-select formControlName="activityKey" >
+    <ion-select [value]="activityKey()" (ionChange)="onFieldChange('activityKey', $event.detail.value ?? '')">
       @for(activity of listaAttivita(); track $index){
       <ion-select-option [value]="activity.key">
         {{activity.description}}
@@ -27,7 +26,7 @@
   </ion-item>
   <ion-item>
     <ion-label position="floating"> filtra per studente</ion-label>
-    <ion-select formControlName="studentKey" >
+    <ion-select [value]="studentKey()" (ionChange)="onFieldChange('studentKey', $event.detail.value ?? '')">
       @for(student of listaStudenti(); track $index){
       <ion-select-option [value]="student.key">
         {{student.firstName}} {{student.lastName}}
@@ -37,8 +36,6 @@
   </ion-item>
   <ion-item>
     <ion-label position="floating"> filtra per testo</ion-label>
-    <ion-input formControlName="fullText" ></ion-input>
+    <ion-input [value]="fullText()" (ionInput)="onFieldChange('fullText', $event.detail.value ?? '')"></ion-input>
   </ion-item>
 </ion-list>
-
-</form>

@@ -69,7 +69,7 @@ import { Subject } from 'rxjs';
     IonButton,
     FormsModule
 ],
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [UnsubscribeService]
 })
 export class SubjectsListPage implements OnInit, OnDestroy {

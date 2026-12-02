@@ -11,7 +11,7 @@ import { IonContent, IonHeader, IonTitle, IonToolbar } from '@ionic/angular/stan
   templateUrl: './evaluations-list4-student.page.html',
   styleUrls: ['./evaluations-list4-student.page.scss'],
   standalone: true,
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [IonContent, IonHeader, IonTitle, IonToolbar, FormsModule]
 })
 export class EvaluationsList4StudentPage implements OnInit {

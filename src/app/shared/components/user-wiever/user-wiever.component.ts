@@ -11,7 +11,7 @@ import { IonCard, IonCardHeader, IonCardTitle, IonCardContent, IonLabel } from "
   selector: 'app-user-wiever',
   templateUrl: './user-wiever.component.html',
   styleUrls: ['./user-wiever.component.scss'],
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [IonCard, IonCardHeader, IonCardTitle, IonCardContent, IonLabel],
 })
 export class UserWieverComponent {

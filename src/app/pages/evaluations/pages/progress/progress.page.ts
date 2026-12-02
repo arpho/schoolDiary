@@ -1,4 +1,4 @@
-import { Component, OnInit, signal, inject, ChangeDetectorRef, computed, ChangeDetectionStrategy } from '@angular/core';
+import { Component, OnInit, signal, inject, computed, ChangeDetectionStrategy } from '@angular/core';
 import { UserModel } from 'src/app/shared/models/userModel';
 
 import { FormsModule } from '@angular/forms';
@@ -19,7 +19,7 @@ import { Chart, registerables } from 'chart.js';
   templateUrl: './progress.page.html',
   styleUrls: ['./progress.page.scss'],
   standalone: true,
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [IonContent, IonHeader, IonTitle, IonToolbar, FormsModule, ChartModule, IonSelect, IonSelectOption, IonButtons, IonButton, IonBackButton]
 })
 export class ProgressPage implements OnInit {
@@ -48,7 +48,6 @@ export class ProgressPage implements OnInit {
   private evaluationService = inject(EvaluationService);
   private usersService = inject(UsersService);
   private subjectService = inject(SubjectService);
-  private cdr = inject(ChangeDetectorRef); // Import ChangeDetectorRef
 
   constructor() {
     Chart.register(...registerables);
@@ -217,7 +216,6 @@ export class ProgressPage implements OnInit {
         }
       ]
     });
-    this.cdr.detectChanges();
   }
 
   private getAsDate(dateVal: any): Date | null {

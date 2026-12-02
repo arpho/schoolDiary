@@ -28,7 +28,7 @@ import { formatDbError } from 'src/app/shared/utils/db-error.util';
   styleUrls: ['./reserved-notes4student.component.scss'],
   standalone: true,
   imports: [CommonModule, IonButton, IonIcon, DatePipe],
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [AlertController]
 })
 export class ReservedNotes4studentComponent implements OnInit, OnDestroy {

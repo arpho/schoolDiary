@@ -57,7 +57,7 @@ import { formatDbError } from 'src/app/shared/utils/db-error.util';
   selector: 'app-evaluations-list',
   templateUrl: './evaluations-list.page.html',
   styleUrls: ['./evaluations-list.page.scss'],
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     IonContent,
     IonHeader,

@@ -126,7 +126,7 @@ import { SubjectModel } from 'src/app/pages/subjects-list/models/subjectModel';
       </div>
     </ion-content>
   `,
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [`
     .form-container {
       max-width: 500px;

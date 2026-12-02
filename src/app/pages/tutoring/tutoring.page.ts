@@ -9,7 +9,7 @@ import { HomeSquareComponent } from 'src/app/shared/components/home-square/home-
   templateUrl: './tutoring.page.html',
   styleUrls: ['./tutoring.page.scss'],
   standalone: true,
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [IonContent, IonHeader, IonTitle, IonToolbar, IonGrid, IonRow, IonCol, FormsModule, HomeSquareComponent]
 })
 export class TutoringPage implements OnInit {

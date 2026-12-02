@@ -48,7 +48,7 @@ type TabType = 'generalita' | 'disabilita' | 'note' | 'valutazioni';
   templateUrl: './user-dialog.page.html',
   styleUrls: ['./user-dialog.page.scss'],
   standalone: true,
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     FormsModule,
     IonBackButton,

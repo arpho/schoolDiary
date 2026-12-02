@@ -5,7 +5,6 @@ import {
   input,
   computed,
   CUSTOM_ELEMENTS_SCHEMA,
-  ChangeDetectorRef,
   ChangeDetectionStrategy,
   effect,
   untracked,

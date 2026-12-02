@@ -21,7 +21,7 @@ import { formatDbError } from 'src/app/shared/utils/db-error.util';
   templateUrl: './interrogations4user.page.html',
   styleUrls: ['./interrogations4user.page.scss'],
   standalone: true,
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [IonContent, IonHeader, IonTitle, IonToolbar, IonBackButton, IonButtons, IonCard, IonCardHeader, IonCardTitle, IonCardSubtitle, IonCardContent, IonSelect, IonSelectOption, IonList, IonItem, IonLabel, IonBadge, IonIcon, IonText, IonItemSliding, IonItemOptions, IonItemOption, IonFab, IonFabButton, CommonModule, FormsModule, DatePipe]
 })
 export class Interrogations4userPage implements OnInit, OnDestroy {

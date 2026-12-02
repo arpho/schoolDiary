@@ -1,4 +1,4 @@
-import { Component, Input, OnInit, inject, ViewChild, ChangeDetectorRef, ChangeDetectionStrategy, signal, effect } from '@angular/core';
+import { Component, Input, OnInit, inject, ViewChild, ChangeDetectionStrategy, signal } from '@angular/core';
 import { ModalController, IonDatetime, IonDatetimeButton } from '@ionic/angular/standalone';
 
 import { FormsModule } from '@angular/forms';
@@ -55,14 +55,19 @@ export class EventDialogComponent implements OnInit {
   private modalCtrl = inject(ModalController);
   private usersService = inject(UsersService);
   private subjectService = inject(SubjectService);
-  private cdr = inject(ChangeDetectorRef);
   private $agenda = inject(AgendaService);
   private toaster = inject(ToasterService);
 
   loggedUser: UserModel | null = null;
-  subjects: SubjectModel[] = [];
+  private readonly subjectsSig = signal<SubjectModel[]>([]);
+  private readonly studentsSig = signal<UserModel[]>([]);
 
-  students: UserModel[] = [];
+  get subjects(): SubjectModel[] { return this.subjectsSig(); }
+  set subjects(val: SubjectModel[]) { this.subjectsSig.set(val); }
+
+  get students(): UserModel[] { return this.studentsSig(); }
+  set students(val: UserModel[]) { this.studentsSig.set(val); }
+
   private studentsUnsubscribe?: () => void;
 
   isStartModalOpen = false;
@@ -155,7 +160,6 @@ export class EventDialogComponent implements OnInit {
     
     this.loadStudents();
     await this.loadSubjects();
-    this.cdr.markForCheck();
   }
 
   private loadStudents() {
@@ -175,7 +179,6 @@ export class EventDialogComponent implements OnInit {
           targetStudents = targetStudents.filter(key => availableKeys.has(key));
           this.eventForm().value.update(v => ({...v, ...({ targetStudents })}));
         }
-        this.cdr.markForCheck();
       }, [new QueryCondition('classKey', 'in', classKeys)]);
     } else {
       this.students = [];
@@ -211,7 +214,6 @@ export class EventDialogComponent implements OnInit {
     if (this.eventModel().subjectKey && !this.subjects.find(s => s.key === this.eventModel().subjectKey)) {
       this.eventForm().value.update(v => ({...v, ...({ subjectKey: '' })}));
     }
-    this.cdr.markForCheck();
   }
 
   selectAllClasses() {

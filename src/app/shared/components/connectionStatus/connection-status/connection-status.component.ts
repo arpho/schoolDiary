@@ -1,10 +1,7 @@
 import {
   Component,
-  OnInit,
-  OnDestroy,
   ChangeDetectionStrategy,
-  ChangeDetectorRef,
-  signal,
+  computed,
   inject
 } from '@angular/core';
 
@@ -13,8 +10,7 @@ import { IonIcon } from '@ionic/angular/standalone';
 import { ConnectionStatusService } from 'src/app/shared/services/connectionStatus/connection-status.service';
 
 /**
- * Componente che visualizza lo stato della connessione (Online/Offline).
- * Ascolta gli eventi window e usa un servizio di fallback.
+ * Componente che visualizza lo stato della connessione (Online/Offline) tramite Signal reattivi.
  */
 @Component({
   selector: 'app-connection-status',
@@ -22,7 +18,7 @@ import { ConnectionStatusService } from 'src/app/shared/services/connectionStatu
   imports: [IonIcon],
   template: `
     <div class="status-container">
-      @if(isOnline) {
+      @if(isOnline()) {
         <ion-icon name="wifi" title="Online"></ion-icon>
       } @else {
         <ion-icon name="wifi-outline" title="Offline"></ion-icon>
@@ -57,48 +53,10 @@ import { ConnectionStatusService } from 'src/app/shared/services/connectionStatu
   `],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class ConnectionStatusComponent implements OnInit, OnDestroy {
-  // Esponi l'enum al template
+export class ConnectionStatusComponent {
   readonly ConnectionStatus = ConnectionStatus;
-  private connectionStatusService = inject(ConnectionStatusService);
-  private cdr = inject(ChangeDetectorRef);
+  private readonly connectionStatusService = inject(ConnectionStatusService);
 
-  isOnline = navigator.onLine;
-  $connectionStatus = signal<ConnectionStatus>(
-    this.isOnline ? ConnectionStatus.Online : ConnectionStatus.Offline
-  );
-
-  constructor() {
-    console.log('ConnectionStatusComponent - Constructor');
-  }
-
-  ngOnInit() {
-    console.log('ConnectionStatusComponent - OnInit');
-
-    // Imposta i listener per gli eventi online/offline
-    window.addEventListener('online', this.handleConnectionChange);
-    window.addEventListener('offline', this.handleConnectionChange);
-
-    // Sottoscrizione al servizio come fallback
-    this.connectionStatusService.connectionStatus$.subscribe(status => {
-      this.isOnline = status === ConnectionStatus.Online;
-      this.$connectionStatus.set(status);
-      this.cdr.detectChanges();
-    });
-  }
-
-  private handleConnectionChange = (event: Event) => {
-    this.isOnline = event.type === 'online';
-    const newStatus = this.isOnline ? ConnectionStatus.Online : ConnectionStatus.Offline;
-    this.$connectionStatus.set(newStatus);
-    this.cdr.detectChanges();
-  };
-
-  ngOnDestroy() {
-    console.log('ConnectionStatusComponent - OnDestroy');
-    window.removeEventListener('online', this.handleConnectionChange);
-    window.removeEventListener('offline', this.handleConnectionChange);
-  }
+  readonly $connectionStatus = this.connectionStatusService.status;
+  readonly isOnline = computed(() => this.$connectionStatus() === ConnectionStatus.Online);
 }
-
-

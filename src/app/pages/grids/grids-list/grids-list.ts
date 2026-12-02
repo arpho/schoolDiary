@@ -54,7 +54,7 @@ import { Router } from '@angular/router';
   templateUrl: './grids-list.html',
   styleUrls: ['./grids-list.scss'],
   standalone: true,
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     IonContent,
     IonHeader,

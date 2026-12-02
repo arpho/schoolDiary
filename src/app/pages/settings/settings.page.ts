@@ -24,7 +24,7 @@ import { TimeSlotsManagerComponent } from './components/time-slots-manager/time-
   templateUrl: './settings.page.html',
   styleUrls: ['./settings.page.scss'],
   standalone: true,
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     UserMenuComponent,
     IonContent,

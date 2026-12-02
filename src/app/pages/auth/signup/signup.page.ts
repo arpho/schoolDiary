@@ -1,7 +1,6 @@
 import { Component, computed, OnInit, signal, inject, ChangeDetectionStrategy } from '@angular/core';
 
 import { form, schema, required, email, minLength, FormField, FormRoot } from '@angular/forms/signals';
-import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { IonContent, IonHeader, IonTitle, IonToolbar, IonItem, IonLabel, IonInput, IonButton, IonList, IonCard, IonCardContent, IonIcon, IonText, IonInputPasswordToggle } from '@ionic/angular/standalone';
 import { RouterModule } from '@angular/router';
 import { UsersService } from 'src/app/shared/services/users.service';
@@ -20,7 +19,7 @@ import { personOutline, mailOutline, lockClosedOutline, personAddOutline } from 
   templateUrl: './signup.page.html',
   styleUrls: ['./signup.page.scss'],
   standalone: true,
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     IonContent,
     IonHeader,

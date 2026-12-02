@@ -45,7 +45,7 @@ import { add, create, trash, close, archive, ellipsisVertical, eye, warningOutli
   templateUrl: './classes-list.html',
   styleUrls: ['./classes-list.scss'],
   standalone: true,
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     FormsModule,
     IonContent,

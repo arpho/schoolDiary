@@ -1,4 +1,5 @@
-import { Injectable, inject } from '@angular/core';
+import { Injectable, inject, signal } from '@angular/core';
+import { toObservable } from '@angular/core/rxjs-interop';
 import { Auth, onAuthStateChanged } from '@angular/fire/auth';
 import {
   Firestore,
@@ -12,20 +13,15 @@ import {
   deleteDoc,
   where,
   onSnapshot,
-  DocumentData,
-  Query,
-  QueryConstraint,
-  QueryDocumentSnapshot,
   Unsubscribe,
 } from '@angular/fire/firestore';
 import { ClasseModel } from '../models/classModel';
-import { Observable, BehaviorSubject } from 'rxjs';
+import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 
 /**
  * Servizio per la gestione delle Classi.
- * Gestisce il caricamento, la cache, la creazione e l'aggiornamento delle classi.
- * Utilizza BehaviorSubject per lo stato reattivo.
+ * Gestisce il caricamento, la cache, la creazione e l'aggiornamento delle classi tramite Signal.
  */
 @Injectable({
   providedIn: 'root'
@@ -46,11 +42,11 @@ export class ClassiService {
   private deleteDocFn = deleteDoc;
   private docFn = doc;
 
-  // BehaviorSubject per gestire lo stato delle classi
-  private classesSubject = new BehaviorSubject<ClasseModel[]>([]);
+  // Signal per gestire lo stato reattivo delle classi
+  readonly classes = signal<ClasseModel[]>([]);
 
-  // Observable pubblico per le sottoscrizioni
-  public classes$ = this.classesSubject.asObservable();
+  // Observable pubblico mantenuto per retrocompatibilità
+  public classes$ = toObservable(this.classes);
 
   private unsubscribeSnapshot?: Unsubscribe;
 
@@ -70,7 +66,7 @@ export class ClassiService {
    * @returns Array di ClasseModel.
    */
   getAllClasses(): ClasseModel[] {
-    return this.classesSubject.getValue();
+    return this.classes();
   }
 
   /**
@@ -86,12 +82,11 @@ export class ClassiService {
    * @returns Promise con il modello della classe.
    */
   async fetchClasseOnCache(classKey: string): Promise<ClasseModel> {
-    let classe = this.classesSubject.getValue().find(c => c.key === classKey);
+    let classe = this.classes().find(c => c.key === classKey);
     if (!classe) {
       classe = await this.fetchClasse(classKey);
       if (classe !== undefined) {
-        const currentClasses = this.classesSubject.getValue();
-        this.classesSubject.next([...currentClasses, classe]);
+        this.classes.update(current => [...current, classe!]);
       }
     }
     return classe;
@@ -183,7 +178,7 @@ export class ClassiService {
         snapshot.forEach((docSnap) => {
           classi.push(new ClasseModel(docSnap.data()).setKey(docSnap.id));
         });
-        this.classesSubject.next(classi);
+        this.classes.set(classi);
       },
       (error) => {
         console.error('Errore durante la sottoscrizione alle classi:', error);
@@ -209,7 +204,7 @@ export class ClassiService {
    * Pulisce la cache delle classi.
    */
   clearCache(): void {
-    this.classesSubject.next([]);
+    this.classes.set([]);
     if (this.unsubscribeSnapshot) {
       this.unsubscribeSnapshot();
       this.unsubscribeSnapshot = undefined;

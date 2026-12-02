@@ -23,7 +23,7 @@ import { clipboardOutline, documentText, statsChart } from 'ionicons/icons';
   templateUrl: './student-average-grade-display.component.html',
   styleUrls: ['./student-average-grade-display.component.scss'],
   standalone: true,
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     CommonModule,
     DecimalPipe,

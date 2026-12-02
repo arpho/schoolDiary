@@ -1,7 +1,6 @@
 import { Component, OnInit, inject, ChangeDetectionStrategy, signal } from '@angular/core';
 
 import { form, schema, required, email, FormField, FormRoot } from '@angular/forms/signals';
-import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { UsersService } from '../../../shared/services/users.service';
 import { ToasterService } from '../../../shared/services/toaster.service';
 import { formatDbError } from '../../../shared/utils/db-error.util';
@@ -18,7 +17,7 @@ import { mailOutline, personOutline } from 'ionicons/icons';
   templateUrl: './recover-password.page.html',
   styleUrls: ['./recover-password.page.scss'],
   standalone: true,
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     IonContent,
     IonHeader,

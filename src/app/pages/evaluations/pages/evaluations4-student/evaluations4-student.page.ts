@@ -20,7 +20,7 @@ import { chevronBack, chevronForward, peopleOutline } from 'ionicons/icons';
   templateUrl: './evaluations4-student.page.html',
   styleUrls: ['./evaluations4-student.page.scss'],
   standalone: true,
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     IonContent,
     IonHeader,

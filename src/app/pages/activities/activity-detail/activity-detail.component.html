@@ -10,176 +10,158 @@
 </ion-header>
 
 <ion-content class="ion-padding">
-  @if (isLoading) {
+  @if (isLoadingSig()) {
     <div class="ion-text-center ion-padding">
       <ion-spinner></ion-spinner>
       <p>Caricamento in corso...</p>
     </div>
-  } @else if (error) {
+  } @else if (errorSig()) {
     <div class="ion-text-center ion-padding">
       <ion-icon name="warning" size="large" color="danger"></ion-icon>
-      <p>{{ error }}</p>
+      <p>{{ errorSig() }}</p>
       <ion-button (click)="goBack()" fill="clear">
         <ion-icon slot="start" name="arrow-back"></ion-icon>
         Torna indietro
       </ion-button>
     </div>
-  } @else if (activity) {
-    @if (activityForm) {
-      <form [formGroup]="activityForm" (ngSubmit)="onSubmit()">
-        <ion-card>
-          <ion-card-header>
-            @if (isEditMode) {
-              <ion-item>
-                <ion-input
-                  formControlName="title"
-                  label="Titolo"
-                  label-placement="floating"
-                  placeholder="Inserisci il titolo">
-                </ion-input>
-              </ion-item>
-              @if (titleControl?.invalid && (titleControl?.dirty || titleControl?.touched || isSubmitted)) {
-                <ion-note color="danger">
-                  @if (titleControl?.errors?.['required']) {
-                    <span>Il titolo è obbligatorio</span>
-                  }
-                  @if (titleControl?.errors?.['minlength']) {
-                    <span>Il titolo deve essere di almeno 3 caratteri</span>
-                  }
-                  @if (titleControl?.errors?.['maxlength']) {
-                    <span>Il titolo non può superare i 100 caratteri</span>
-                  }
-                </ion-note>
-              }
-            } @else {
-              <ion-card-title align="center">{{ activity.title }}</ion-card-title>
+  } @else if (activitySig(); as act) {
+    <form [formRoot]="activityForm" (ngSubmit)="onSubmit()">
+      <ion-card>
+        <ion-card-header>
+          @if (isEditModeSig()) {
+            <ion-item>
+              <ion-input
+                [formField]="activityForm.title"
+                label="Titolo"
+                label-placement="floating"
+                placeholder="Inserisci il titolo">
+              </ion-input>
+            </ion-item>
+            @if (activityForm.title().invalid() && (activityForm.title().dirty() || activityForm.title().touched() || isSubmittedSig())) {
+              <ion-note color="danger">
+                <span>Il titolo è obbligatorio (3-100 caratteri)</span>
+              </ion-note>
             }
-            @if (isEditMode) {
-              <ion-item>
-                <ion-datetime
-                  formControlName="date"
-                  label="Data"
-                  presentation="date"
-                  locale="it-IT">
-                </ion-datetime>
-              </ion-item>
-              @if (dateControl?.invalid && (dateControl?.dirty || dateControl?.touched || isSubmitted)) {
-                <ion-note color="danger">
-                  La data è obbligatoria
-                </ion-note>
+          } @else {
+            <ion-card-title align="center">{{ act.title }}</ion-card-title>
+          }
+          @if (isEditModeSig()) {
+            <ion-item>
+              <ion-datetime
+                [formField]="activityForm.date"
+                label="Data"
+                presentation="date"
+                locale="it-IT">
+              </ion-datetime>
+            </ion-item>
+            @if (activityForm.date().invalid() && (activityForm.date().dirty() || activityForm.date().touched() || isSubmittedSig())) {
+              <ion-note color="danger">
+                La data è obbligatoria
+              </ion-note>
+            }
+            <ion-item>
+              <ion-datetime
+                [formField]="activityForm.dueDate"
+                label="Scadenza (opzionale)"
+                [min]="activityModel().date || minDate"
+                presentation="date"
+                locale="it-IT">
+              </ion-datetime>
+            </ion-item>
+          } @else {
+            <ion-card-subtitle>
+              <ion-icon name="calendar-outline"></ion-icon>
+              {{ act.date | date:'dd/MM/yyyy' }}
+              @if (act.dueDate) {
+                <br>
+                <ion-icon name="time-outline"></ion-icon>
+                Scadenza: {{ act.dueDate | date:'dd/MM/yyyy' }}
               }
-              <ion-item>
-                <ion-datetime
-                  formControlName="dueDate"
-                  label="Scadenza (opzionale)"
-                  [min]="activityForm.get('date')?.value || minDate"
-                  presentation="date"
-                  locale="it-IT">
-                </ion-datetime>
-              </ion-item>
-            } @else {
-              <ion-card-subtitle>
-                <ion-icon name="calendar-outline"></ion-icon>
-                {{ activity.date | date:'dd/MM/yyyy' }}
-                @if (activity.dueDate) {
-                  <br>
-                    <ion-icon name="time-outline"></ion-icon>
-                    Scadenza: {{ activity.dueDate | date:'dd/MM/yyyy' }}
-                  }
-                </ion-card-subtitle>
-              }
-            </ion-card-header>
-            <ion-card-content>
-              <h3>Descrizione:</h3>
-              @if (isEditMode) {
-                <ion-item>
-                  <ion-textarea
-                    formControlName="description"
-                    label="Descrizione"
-                    label-placement="floating"
-                    placeholder="Inserisci la descrizione"
-                    rows="4">
-                  </ion-textarea>
-                </ion-item>
-                @if (descriptionControl?.invalid && (descriptionControl?.dirty || descriptionControl?.touched || isSubmitted)) {
-                  <ion-note color="danger">
-                    @if (descriptionControl?.errors?.['required']) {
-                      <span>La descrizione è obbligatoria</span>
-                    }
-                    @if (descriptionControl?.errors?.['minlength']) {
-                      <span>La descrizione deve essere di almeno 10 caratteri</span>
-                    }
-                    @if (descriptionControl?.errors?.['maxlength']) {
-                      <span>La descrizione non può superare i 500 caratteri</span>
+            </ion-card-subtitle>
+          }
+        </ion-card-header>
+        <ion-card-content>
+          <h3>Descrizione:</h3>
+          @if (isEditModeSig()) {
+            <ion-item>
+              <ion-textarea
+                [formField]="activityForm.description"
+                label="Descrizione"
+                label-placement="floating"
+                placeholder="Inserisci la descrizione"
+                rows="4">
+              </ion-textarea>
+            </ion-item>
+            @if (activityForm.description().invalid() && (activityForm.description().dirty() || activityForm.description().touched() || isSubmittedSig())) {
+              <ion-note color="danger">
+                <span>La descrizione è obbligatoria (10-500 caratteri)</span>
+              </ion-note>
+            }
+          } @else {
+            <p class="activity-description">
+              {{ act.description || 'Nessuna descrizione disponibile' }}
+            </p>
+          }
+          <ion-grid class="ion-margin-top">
+            <ion-row>
+              <ion-col size="6">
+                <ion-item lines="none">
+                  <ion-icon slot="start" name="school-outline"></ion-icon>
+                  <ion-label>Classe</ion-label>
+                  <ion-note slot="end">
+                    @if (classe()) {
+                      {{ classe()?.classe }}
+                    } @else {
+                      <ion-spinner name="dots" class="small-spinner"></ion-spinner>
                     }
                   </ion-note>
-                }
-              } @else {
-                <p class="activity-description">
-                  {{ activity.description || 'Nessuna descrizione disponibile' }}
-                </p>
-              }
-              <ion-grid class="ion-margin-top">
-                <ion-row>
-                  <ion-col size="6">
-                    <ion-item lines="none">
-                      <ion-icon slot="start" name="school-outline"></ion-icon>
-                      <ion-label>Classe</ion-label>
-                      <ion-note slot="end">
-                        @if (classe()) {
-                          {{ classe()?.classe }}
-                        } @else {
-                          <ion-spinner name="dots" class="small-spinner"></ion-spinner>
-                        }
-                      </ion-note>
-                    </ion-item>
-                  </ion-col>
-                  <ion-col size="6">
-                    <ion-item lines="none">
-                      <ion-icon slot="start" name="person-outline"></ion-icon>
-                      <ion-label>Insegnante</ion-label>
-                      <ion-note slot="end">
-                        @if (teacher()) {
-                          {{ teacher()?.firstName }} {{ teacher()?.lastName }}
-                        } @else {
-                          <ion-spinner name="dots" class="small-spinner"></ion-spinner>
-                        }
-                      </ion-note>
-                    </ion-item>
-                  </ion-col>
-                </ion-row>
-              </ion-grid>
-            </ion-card-content>
-          </ion-card>
-          @if (isEditMode) {
-            <div class="ion-padding">
-              <ion-button
-                expand="block"
-                type="submit"
-                [disabled]="isLoading"
-                class="ion-margin-bottom">
-                <ion-icon slot="start" name="checkmark-circle-outline"></ion-icon>
-                Salva modifiche
-              </ion-button>
-              <ion-button
-                expand="block"
-                fill="outline"
-                (click)="onCancelEdit()"
-                [disabled]="isLoading">
-                <ion-icon slot="start" name="close-circle-outline"></ion-icon>
-                Annulla
-              </ion-button>
-            </div>
-          }
-        </form>
+                </ion-item>
+              </ion-col>
+              <ion-col size="6">
+                <ion-item lines="none">
+                  <ion-icon slot="start" name="person-outline"></ion-icon>
+                  <ion-label>Insegnante</ion-label>
+                  <ion-note slot="end">
+                    @if (teacher()) {
+                      {{ teacher()?.firstName }} {{ teacher()?.lastName }}
+                    } @else {
+                      <ion-spinner name="dots" class="small-spinner"></ion-spinner>
+                    }
+                  </ion-note>
+                </ion-item>
+              </ion-col>
+            </ion-row>
+          </ion-grid>
+        </ion-card-content>
+      </ion-card>
+      @if (isEditModeSig()) {
+        <div class="ion-padding">
+          <ion-button
+            expand="block"
+            type="submit"
+            [disabled]="isLoadingSig()"
+            class="ion-margin-bottom">
+            <ion-icon slot="start" name="checkmark-circle-outline"></ion-icon>
+            Salva modifiche
+          </ion-button>
+          <ion-button
+            expand="block"
+            fill="outline"
+            (click)="onCancelEdit()"
+            [disabled]="isLoadingSig()">
+            <ion-icon slot="start" name="close-circle-outline"></ion-icon>
+            Annulla
+          </ion-button>
+        </div>
       }
+    </form>
 
-      @if (!isEditMode && canEdit()) {
-        <ion-fab vertical="bottom" horizontal="end" slot="fixed">
-          <ion-fab-button (click)="toggleEditMode()" [disabled]="isLoading">
-            <ion-icon name="create"></ion-icon>
-          </ion-fab-button>
-        </ion-fab>
-      }
+    @if (!isEditModeSig() && canEdit()) {
+      <ion-fab vertical="bottom" horizontal="end" slot="fixed">
+        <ion-fab-button (click)="toggleEditMode()" [disabled]="isLoadingSig()">
+          <ion-icon name="create"></ion-icon>
+        </ion-fab-button>
+      </ion-fab>
     }
-  </ion-content>
+  }
+</ion-content>

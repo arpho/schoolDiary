@@ -1,7 +1,6 @@
 import { Component, OnInit, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 
 import { form, schema, required, FormField, FormRoot } from '@angular/forms/signals';
-import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import {
   IonContent,
   IonHeader,
@@ -28,7 +27,7 @@ import { ToasterService } from 'src/app/shared/services/toaster.service';
   templateUrl: './lock-screen.page.html',
   styleUrls: ['./lock-screen.page.scss'],
   standalone: true,
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     IonContent,
     IonHeader,

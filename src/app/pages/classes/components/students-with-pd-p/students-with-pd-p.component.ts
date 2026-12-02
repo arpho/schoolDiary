@@ -16,7 +16,7 @@ import {
   IonCardTitle,
   ActionSheetController
 } from '@ionic/angular/standalone';
-import { FormsModule, ReactiveFormsModule } from '@angular/forms';
+import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { addIcons } from 'ionicons';
 import {
@@ -57,7 +57,6 @@ import { SubjectModel } from 'src/app/pages/subjects-list/models/subjectModel';
     IonCardHeader,
     IonCardTitle,
     IonIcon,
-    ReactiveFormsModule,
     FormsModule,
     StudentAverageGradeDisplayComponent,
     CommonModule,

@@ -1,7 +1,6 @@
 import { Component, OnInit, inject, ChangeDetectionStrategy, signal, computed } from '@angular/core';
 
 import { form, schema, required, minLength, FormField, FormRoot } from '@angular/forms/signals';
-import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { IonContent, IonHeader, IonTitle, IonToolbar, IonItem, IonLabel, IonInput, IonButton, IonButtons, IonBackButton } from '@ionic/angular/standalone';
 import { Router } from '@angular/router';
 import { Auth, reauthenticateWithCredential, EmailAuthProvider } from '@angular/fire/auth';
@@ -18,7 +17,7 @@ import { formatDbError } from 'src/app/shared/utils/db-error.util';
   templateUrl: './reset-password.page.html',
   styleUrls: ['./reset-password.page.scss'],
   standalone: true,
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     IonContent,
     IonHeader,
@@ -32,7 +31,7 @@ import { formatDbError } from 'src/app/shared/utils/db-error.util';
     IonBackButton,
     FormField,
     FormRoot
-]
+  ]
 })
 export class ResetPasswordPage implements OnInit {
   private auth = inject(Auth);

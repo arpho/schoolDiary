@@ -21,7 +21,7 @@ import { formatDbError } from 'src/app/shared/utils/db-error.util';
   templateUrl: './class-evaluations-overview.page.html',
   styleUrls: ['./class-evaluations-overview.page.scss'],
   standalone: true,
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     IonContent, IonHeader, IonTitle, IonToolbar, IonButtons, IonBackButton,
     IonGrid, IonRow, IonCol, IonItem, IonLabel, IonInput, IonButton, IonIcon, IonBadge,

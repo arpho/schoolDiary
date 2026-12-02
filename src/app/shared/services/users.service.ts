@@ -110,33 +110,32 @@ export class UsersService implements OnInit {
   }
 
   /**
+   * Aggiorna o inserisce un utente in modo atomico sia nella mappa rapida sia nel signal reattivo.
+   */
+  private upsertCachedUser(user: UserModel): void {
+    if (!user?.key) return;
+    this.usersCache.set(user.key, user);
+    this.usersOnCache.update(users => {
+      const exists = users.some(u => u && u.key === user.key);
+      if (exists) {
+        return users.map(u => (u && u.key === user.key ? user : u));
+      }
+      return [...users, user];
+    });
+  }
+
+  /**
    * Recupera un utente dalla cache o da Firestore.
    * @param userKey Chiave univoca dell'utente.
    * @returns Promise contenente il modello dell'utente o null se non trovato.
    */
   async getUser(userKey: string): Promise<UserModel | null> {
-    // Check in cache first
-    const cachedUser = this.usersCache.get(userKey);
+    if (!userKey) return null;
+    const cachedUser = this.usersCache.get(userKey) || this.usersOnCache().find(u => u && u.key === userKey);
     if (cachedUser) {
       return cachedUser;
     }
-
-    // If not in cache, fetch from Firestore
-    try {
-      const docRef = this.docFn(this.firestore, 'userProfiles', userKey);
-      const docSnap = await this.getDocFn(docRef);
-
-      if (docSnap.exists()) {
-        const userData = new UserModel(docSnap.data()).setKey(docSnap.id);
-        // Add to cache
-        this.usersCache.set(userKey, userData);
-        return userData;
-      }
-      return null;
-    } catch (error) {
-      console.error('Errore nel caricamento dell\'utente:', error);
-      return null;
-    }
+    return this.fetchUser(userKey);
   }
 
   /**
@@ -205,7 +204,7 @@ export class UsersService implements OnInit {
   }
 
   /**
-   * Recupera un utente dalla cache signal, se non presente lo scarica da Firestore.
+   * Recupera un utente dalla cache signal/map, se non presente lo scarica da Firestore.
    * @param userKey Chiave dell'utente.
    * @returns Promise con il modello utente.
    */
@@ -214,34 +213,7 @@ export class UsersService implements OnInit {
       console.warn('fetchUserOnCache chiamato con userKey vuoto');
       return null;
     }
-
-    // Cerca prima nella cache
-    const cachedUser = this.usersOnCache().find(user => user && user.key === userKey);
-
-    if (cachedUser) {
-      return cachedUser;
-    }
-
-    try {
-      // Se non trovato in cache, cerca su Firestore
-      const user = await this.fetchUser(userKey);
-
-      if (user) {
-        // Aggiorna la cache con l'utente appena recuperato
-        this.usersOnCache.update(users => {
-          // Evita duplicati
-          if (!users.some(u => u.key === user.key)) {
-            return [...users, user];
-          }
-          return users;
-        });
-      }
-
-      return user;
-    } catch (error) {
-      console.error('Errore durante il recupero dell\'utente da Firestore:', error);
-      return null;
-    }
+    return this.getUser(userKey);
   }
 
   async fetchUser(userKey: string): Promise<UserModel | null> {
@@ -266,15 +238,7 @@ export class UsersService implements OnInit {
       }
 
       const user = new UserModel(data as UserModel).setKey(docSnap.id);
-
-      this.usersCache.set(userKey, user);
-      this.usersOnCache.update(users => {
-        const exists = users.some(u => u && u.key === userKey);
-        if (exists) {
-          return users.map(u => (u && u.key === userKey ? user : u));
-        }
-        return [...users, user];
-      });
+      this.upsertCachedUser(user);
 
       // Se l'utente ha classi, le carichiamo
       if (user.classes && user.classes.length > 0) {
@@ -283,8 +247,7 @@ export class UsersService implements OnInit {
           this.$classes.fetchClasse(classKey)
         );
 
-        const classi = (await Promise.all(classiPromises)).filter(Boolean) as ClasseModel[];
-        // user.assignedClases = classi.map(item=>new AssignedClass(item));
+        await Promise.all(classiPromises);
       } else {
         user.assignedClasses = [];
       }
@@ -309,14 +272,7 @@ export class UsersService implements OnInit {
       await this.setDocFn(userRef, serialized, { merge: true });
 
       const updatedUser = new UserModel(serialized).setKey(userKey);
-      this.usersCache.set(userKey, updatedUser);
-      this.usersOnCache.update(users => {
-        const exists = users.some(u => u && u.key === userKey);
-        if (exists) {
-          return users.map(u => (u && u.key === userKey ? updatedUser : u));
-        }
-        return [...users, updatedUser];
-      });
+      this.upsertCachedUser(updatedUser);
     } catch (error) {
       console.error('Errore durante l\'aggiornamento dell\'utente:', error);
       throw error;
@@ -570,6 +526,7 @@ export class UsersService implements OnInit {
           }
         });
 
+        this.upsertCachedUser(user);
         return user;
       } else {
         console.log('No user found');

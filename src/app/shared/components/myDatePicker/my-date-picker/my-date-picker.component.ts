@@ -25,7 +25,7 @@ import { calendarNumber } from 'ionicons/icons';
       multi: true
     }
   ],
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     IonButton,
     IonIcon

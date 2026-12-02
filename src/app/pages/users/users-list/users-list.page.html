@@ -9,9 +9,11 @@
 </ion-header>
 
 <ion-content [fullscreen]="true">
-  <form [formGroup]="filterUserForm" class="ion-padding" (submit)="$event.preventDefault()">
+  <form class="ion-padding" (submit)="$event.preventDefault()">
     <ion-searchbar
-      formControlName="searchTerm"
+      [value]="searchTerm()"
+      (ionInput)="searchTerm.set($event.detail.value ?? '')"
+      (ionClear)="searchTerm.set('')"
       placeholder="Cerca per nome o cognome o email"
       [animated]="true"
       [debounce]="300"
@@ -19,7 +21,7 @@
     </ion-searchbar>
     <ion-item>
       <ion-label>Filtra per classe</ion-label>
-      <ion-select formControlName="selectedClass" interface="popover">
+      <ion-select [value]="selectedClass()" (ionChange)="selectedClass.set($event.detail.value ?? '')" interface="popover">
         <ion-select-option [value]="''">Tutte le classi</ion-select-option>
         @for (classe of classes(); track classe.key) {
           <ion-select-option [value]="classe.key">
@@ -30,7 +32,7 @@
     </ion-item>
     <ion-item>
       <ion-label>Filtra per ruolo</ion-label>
-      <ion-select formControlName="selectedRole" interface="popover">
+      <ion-select [value]="selectedRole()" (ionChange)="selectedRole.set($event.detail.value ?? '')" interface="popover">
         <ion-select-option [value]="''">Tutti i ruoli</ion-select-option>
         <ion-select-option [value]="usersRole.ADMIN">Amministratore</ion-select-option>
         <ion-select-option [value]="usersRole.TEACHER">Insegnante</ion-select-option>

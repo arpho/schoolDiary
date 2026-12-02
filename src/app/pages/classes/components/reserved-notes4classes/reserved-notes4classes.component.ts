@@ -64,7 +64,7 @@ import {
     IonIcon,
     IonFabList
   ],
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [AlertController]
 })
 export class ReservedNotes4ClassesComponent implements OnInit {

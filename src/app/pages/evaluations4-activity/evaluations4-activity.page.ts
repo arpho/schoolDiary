@@ -56,7 +56,7 @@ export interface GradeCountItem {
   templateUrl: './evaluations4-activity.page.html',
   styleUrls: ['./evaluations4-activity.page.scss'],
   standalone: true,
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     IonContent, 
     IonHeader, 

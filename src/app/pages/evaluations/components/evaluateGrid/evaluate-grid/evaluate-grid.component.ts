@@ -13,7 +13,7 @@ import { CriteriComponent } from "../../criteri/criteri/criteri.component";
   selector: 'app-evaluate-grid',
   templateUrl: './evaluate-grid.component.html',
   styleUrls: ['./evaluate-grid.component.scss'],
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     IonList,
     IonItem,

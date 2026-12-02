@@ -1,7 +1,6 @@
 import { Component, OnInit, signal, ChangeDetectionStrategy, inject } from '@angular/core';
 
 import { form, schema, required, email, pattern, FormField, FormRoot } from '@angular/forms/signals';
-import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { IonContent, IonHeader, IonTitle, IonToolbar, IonCard, IonCardContent, IonCardHeader, IonCardTitle, IonItem, IonLabel, IonInput, IonDatetime, IonButton, IonBackButton, IonButtons, IonSelect, IonSelectOption } from '@ionic/angular/standalone';
 import { ToasterService } from 'src/app/shared/services/toaster.service';
 import { ActivatedRoute } from '@angular/router';
@@ -21,7 +20,7 @@ import { formatDbError } from 'src/app/shared/utils/db-error.util';
   templateUrl: './profile.page.html',
   styleUrls: ['./profile.page.scss'],
   standalone: true,
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     IonContent,
     IonHeader,

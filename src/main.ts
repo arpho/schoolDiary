@@ -1,8 +1,5 @@
 
 import {
-  IonicModule
-} from '@ionic/angular';
-import {
   bootstrapApplication
 } from '@angular/platform-browser';
 import {
@@ -24,16 +21,13 @@ import {
   getAuth
 } from '@angular/fire/auth';
 import {
-  FIREBASE_OPTIONS
-} from '@angular/fire/compat';
-import {
   routes
 } from './app/app.routes';
 import {
   AppComponent
 } from './app/app.component';
 import {
-  importProvidersFrom, isDevMode,
+  isDevMode,
   provideZonelessChangeDetection
 } from '@angular/core';
 import {
@@ -83,19 +77,19 @@ addIcons({
 
 bootstrapApplication(AppComponent, {
   providers: [
-    provideZonelessChangeDetection(),{ provide: RouteReuseStrategy, useClass: IonicRouteStrategy },
+    provideZonelessChangeDetection(),
+    { provide: RouteReuseStrategy, useClass: IonicRouteStrategy },
     provideIonicAngular(),
     provideHttpClient(withXhr()),
     IconService,
     provideRouter(routes, withPreloading(PreloadAllModules)),
-    importProvidersFrom(IonicModule.forRoot()),
     provideFirebaseApp(() => initializeApp(environment.firebaseConfig)),
     provideAuth(() => getAuth()),
     provideFirestore(() => getFirestore()),
     provideFunctions(() => getFunctions()),
     provideMessaging(() => getMessaging()),
     provideStorage(() => getStorage()),
-    { provide: FIREBASE_OPTIONS, useValue: environment.firebaseConfig }, provideServiceWorker('ngsw-worker.js', {
+    provideServiceWorker('ngsw-worker.js', {
       enabled: !isDevMode(),
       registrationStrategy: 'registerWhenStable:30000'
     })

@@ -41,7 +41,7 @@ import { SubjectModel } from 'src/app/pages/subjects-list/models/subjectModel';
     }
   `],
   standalone: true,
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [CommonModule, IonIcon, IonBadge]
 })
 export class StudentScheduledInterrogationComponent {

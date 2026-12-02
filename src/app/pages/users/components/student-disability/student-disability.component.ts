@@ -35,7 +35,7 @@ export interface DisabilityData {
   templateUrl: './student-disability.component.html',
   styleUrls: ['./student-disability.component.scss'],
   standalone: true,
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     CommonModule,
     FormsModule,

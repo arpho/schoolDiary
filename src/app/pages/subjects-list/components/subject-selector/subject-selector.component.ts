@@ -33,7 +33,7 @@ import { SubjectService } from '../../services/subjects/subject.service';
   templateUrl: './subject-selector.component.html',
   styleUrls: ['./subject-selector.component.scss'],
   standalone: true,
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     FormsModule,
     IonHeader,

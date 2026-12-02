@@ -21,7 +21,7 @@ import { GroupModel } from 'src/app/pages/classes/models/groupModel';
   standalone: true,
   templateUrl: './dashboard-student.html',
   styleUrls: ['./dashboard-student.scss'],
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     CommonModule, 
     FormsModule, 

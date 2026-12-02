@@ -20,7 +20,7 @@ import { add, trash } from 'ionicons/icons';
   templateUrl: './timetable.page.html',
   styleUrls: ['./timetable.page.scss'],
   standalone: true,
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [IonContent, IonHeader, IonTitle, IonToolbar, FormsModule, IonSpinner, IonText, IonIcon, TimetableToastUiComponent, IonFab, IonFabButton, IonButtons, IonButton, IonBackButton]
 })
 export class TimetablePage implements OnInit, OnDestroy {

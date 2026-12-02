@@ -43,7 +43,7 @@ import { SubjectSelectorComponent } from '../../../subjects-list/components/subj
   templateUrl: './classes-selector.page.html',
   styleUrls: ['./classes-selector.page.scss'],
   standalone: true,
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     IonContent,
     IonList,
