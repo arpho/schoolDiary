@@ -28,7 +28,7 @@ import {
 import { ClasseModel } from '../../models/classModel';
 import { ClassiService } from '../../services/classi.service';
 import { ClassViewerComponent } from '../../components/class-viewer/class-viewer.component';
-import { ModalController } from '@ionic/angular';
+import { ModalController } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
 import { checkmark, settingsOutline } from 'ionicons/icons';
 import { AssignedClass } from '../../../subjects-list/models/assignedClass';
@@ -94,7 +94,7 @@ export class ClassesSelectorPage {
 
     effect(() => {
       this.localSelectedClasses.set([...this.selectedClasses()]);
-    }, { allowSignalWrites: true });
+    });
   }
 
   close() {

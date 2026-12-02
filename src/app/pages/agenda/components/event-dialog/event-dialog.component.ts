@@ -1,9 +1,28 @@
 import { Component, Input, OnInit, inject, ViewChild, ChangeDetectionStrategy, signal } from '@angular/core';
-import { ModalController, IonDatetime, IonDatetimeButton } from '@ionic/angular/standalone';
+import {
+  ModalController,
+  IonHeader,
+  IonToolbar,
+  IonButtons,
+  IonButton,
+  IonIcon,
+  IonTitle,
+  IonContent,
+  IonItem,
+  IonLabel,
+  IonInput,
+  IonNote,
+  IonSelect,
+  IonSelectOption,
+  IonToggle,
+  IonModal,
+  IonDatetime,
+  IonText,
+  IonTextarea
+} from '@ionic/angular/standalone';
 
 import { FormsModule } from '@angular/forms';
 import { form, schema, FormField, FormRoot, required } from '@angular/forms/signals';
-import { IonicModule } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import { save, close } from 'ionicons/icons';
 import { CommonModule } from '@angular/common';
@@ -40,7 +59,30 @@ import { SubjectModel } from 'src/app/pages/subjects-list/models/subjectModel';
   `],
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CommonModule, FormsModule, IonicModule, FormField, FormRoot]
+  imports: [
+    CommonModule,
+    FormsModule,
+    FormField,
+    FormRoot,
+    IonHeader,
+    IonToolbar,
+    IonButtons,
+    IonButton,
+    IonIcon,
+    IonTitle,
+    IonContent,
+    IonItem,
+    IonLabel,
+    IonInput,
+    IonNote,
+    IonSelect,
+    IonSelectOption,
+    IonToggle,
+    IonModal,
+    IonDatetime,
+    IonText,
+    IonTextarea
+  ]
 })
 export class EventDialogComponent implements OnInit {
   /**

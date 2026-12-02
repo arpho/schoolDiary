@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { GridsdialogPage } from './gridsdialog';
 
-import { ModalController, ActionSheetController } from '@ionic/angular';
+import { ModalController, ActionSheetController } from '@ionic/angular/standalone';
 import { UsersService } from 'src/app/shared/services/users.service';
 import { GridsService } from 'src/app/shared/services/grids/grids.service';
 import { ToasterService } from 'src/app/shared/services/toaster.service';

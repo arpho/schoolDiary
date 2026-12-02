@@ -81,7 +81,7 @@ export class StudentDisabilityComponent {
       this.localSSHL.set(this.sslhl());
       this.localNote.set(this.noteDisabilita());
       this.localPdp.set((this.pdpList() || []).map(d => new DocumentModel({ ...d })));
-    }, { allowSignalWrites: true });
+    });
   }
 
 

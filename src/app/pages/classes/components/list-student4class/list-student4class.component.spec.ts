@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute } from '@angular/router';
-import { IonicModule, ModalController, ActionSheetController } from '@ionic/angular';
+import { IonicModule } from '@ionic/angular';
+import { ModalController, ActionSheetController } from '@ionic/angular/standalone';
 
 import { ListStudent4classComponent } from './list-student4class.component';
 import { UsersService } from 'src/app/shared/services/users.service';

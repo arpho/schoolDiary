@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { IonicModule, ModalController, ToastController } from '@ionic/angular';
+import { IonicModule } from '@ionic/angular';
+import { ModalController, ToastController } from '@ionic/angular/standalone';
 import { ActivitiesListPage } from './activities-list.page';
 import { UsersService } from '../../../shared/services/users.service';
 import { ActivitiesService } from '../services/activities.service';

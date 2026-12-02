@@ -1,5 +1,4 @@
-import { or, QueryFieldFilterConstraint, WhereFilterOp } from 'firebase/firestore';
-import { where } from '@angular/fire/firestore';
+import { or, where, QueryFieldFilterConstraint, WhereFilterOp } from 'firebase/firestore';
 /**
  * Rappresenta una singola condizione di query per Firebase Firestore.
  */

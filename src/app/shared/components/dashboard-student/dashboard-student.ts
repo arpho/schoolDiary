@@ -108,7 +108,7 @@ export class DashboardStudentComponent implements OnInit, OnDestroy {
           }
         }
       }
-    }, { allowSignalWrites: true });
+    });
   }
 
   async ngOnInit() {

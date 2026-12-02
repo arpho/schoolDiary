@@ -38,7 +38,7 @@ import {
 } from 'ionicons/icons';
 import {
   ModalController
-} from '@ionic/angular';
+} from '@ionic/angular/standalone';
 import {
   GridsdialogPage
 } from '../gridsdialog/gridsdialog';

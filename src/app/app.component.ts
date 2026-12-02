@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
+import { Component, Injector, OnInit, inject, runInInjectionContext, ChangeDetectionStrategy } from '@angular/core';
 import { IonApp, IonRouterOutlet, ToastController } from '@ionic/angular/standalone';
 import { SwUpdate, VersionReadyEvent } from '@angular/service-worker';
 import { filter } from 'rxjs/operators';
@@ -25,6 +25,7 @@ import { ThemeService } from './shared/services/theme.service';
 export class AppComponent implements OnInit {
   private auth = inject(Auth);
   private messaging = inject(Messaging);
+  private injector = inject(Injector);
   private swUpdate = inject(SwUpdate);
   private toastController = inject(ToastController);
   private themeService = inject(ThemeService);
@@ -75,9 +76,11 @@ export class AppComponent implements OnInit {
 
         try {
           // Request permission and get token
-          const token = await getToken(this.messaging, {
-            vapidKey: (environment.firebaseConfig as any).vapidKey
-          });
+          const token = await runInInjectionContext(this.injector, () =>
+            getToken(this.messaging, {
+              vapidKey: (environment.firebaseConfig as any).vapidKey
+            })
+          );
 
           if (token) {
             console.log('FCM Token:', token);

@@ -2,7 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ClassesSelectorPage } from './classes-selector.page';
 import { ClassiService } from '../../services/classi.service';
 import { of } from 'rxjs';
-import { ModalController } from '@ionic/angular';
+import { ModalController } from '@ionic/angular/standalone';
 
 describe('ClassesSelectorPage', () => {
   let component: ClassesSelectorPage;

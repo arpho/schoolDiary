@@ -44,10 +44,9 @@ export class IndicatorsListComponent {
   constructor(
     private service: GridsService
   ) {
-    effect(async () => {
-      const indicatori = this.indicatorslist()
-      console.log("indicatorslist ths is the effect", indicatori)
-      this.indicatorslist.set(indicatori);
+    effect(() => {
+      const indicatori = this.indicatorslist();
+      console.log("indicatorslist ths is the effect", indicatori);
     });
     this.$indicatorsList$.subscribe((indicators) => {
       console.log(" subscribed indicatorslist", indicators);

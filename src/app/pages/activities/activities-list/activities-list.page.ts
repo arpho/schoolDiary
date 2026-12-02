@@ -9,7 +9,7 @@ import { SubjectModel } from 'src/app/pages/subjects-list/models/subjectModel';
 import { QueryCondition } from 'src/app/shared/models/queryCondition';
 import { ClasseModel } from 'src/app/pages/classes/models/classModel';
 import { ClassiService } from 'src/app/pages/classes/services/classi.service';
-import { ActionSheetController, AlertController, ModalController, ToastController } from '@ionic/angular';
+import { ActionSheetController, AlertController, ModalController, ToastController } from '@ionic/angular/standalone';
 import { ActivityDialogComponent } from '../components/activityDialog/activity-dialog/activity-dialog.component';
 import { DatePipe } from '@angular/common';
 import { Router } from '@angular/router';

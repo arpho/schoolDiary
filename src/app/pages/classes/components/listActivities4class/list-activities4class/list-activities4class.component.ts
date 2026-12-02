@@ -1,6 +1,5 @@
 import { Component, effect, input, OnDestroy, signal, WritableSignal, inject, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { IonicModule } from '@ionic/angular';
 import { ActivityModel } from 'src/app/pages/activities/models/activityModel';
 import { ActivitiesService } from 'src/app/pages/activities/services/activities.service';
 import { QueryCondition } from 'src/app/shared/models/queryCondition';

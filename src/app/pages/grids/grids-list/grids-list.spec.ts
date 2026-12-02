@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { GridsListComponent } from './grids-list';
 
-import { ModalController, NavController } from '@ionic/angular';
+import { ModalController, NavController } from '@ionic/angular/standalone';
 import { GridsService } from 'src/app/shared/services/grids/grids.service';
 import { Router } from '@angular/router';
 import { Firestore } from '@angular/fire/firestore';

@@ -17,7 +17,7 @@ import {
     AlertController,
     ActionSheetController,
     ModalController
-} from '@ionic/angular';
+} from '@ionic/angular/standalone';
 
 /**
  * Componente per la gestione (creazione/modifica) di un indicatore.

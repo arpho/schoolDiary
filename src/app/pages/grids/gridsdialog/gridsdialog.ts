@@ -2,8 +2,7 @@ import { Component, OnInit, computed, effect, signal, ChangeDetectionStrategy } 
 
 import { FormsModule } from '@angular/forms';
 import { form, schema, FormField, FormRoot, required } from '@angular/forms/signals';
-import { ModalController } from '@ionic/angular';
-import { IonButton, IonContent, IonHeader, IonIcon, IonInput, IonItem, IonLabel, IonList, IonTextarea, IonFabButton, IonFab, IonFooter, IonToolbar, IonTitle, IonBackButton, IonButtons } from '@ionic/angular/standalone';
+import { ModalController, ActionSheetController, IonButton, IonContent, IonHeader, IonIcon, IonInput, IonItem, IonLabel, IonList, IonTextarea, IonFabButton, IonFab, IonFooter, IonToolbar, IonTitle, IonBackButton, IonButtons } from '@ionic/angular/standalone';
 
 import { Criterio } from 'src/app/shared/models/criterio';
 import { addIcons } from 'ionicons';
@@ -21,7 +20,6 @@ import { IndicatorsListComponent } from "../components/indicatorsList/indicators
 import { Router } from '@angular/router';
 import { IndicatorsDialogComponent } from '../components/indicatorsDialog/indicators-dialog.component';
 import { Indicatore } from 'src/app/shared/models/indicatore';
-import { ActionSheetController } from '@ionic/angular';
 import { IndicatorViewerComponent } from "src/app/shared/components/indicatorsViewer/indicator-viewer/indicator-viewer.component";
 import { UsersService } from 'src/app/shared/services/users.service';
 import { GridsService } from 'src/app/shared/services/grids/grids.service';
@@ -201,7 +199,7 @@ export class GridsdialogPage implements OnInit {
   gridSignal = signal(new Grids());
   indicatorsList = signal(this.gridSignal().indicatori);
   valore = signal("");
-  
+
   formValue = computed(() => {
     return {
       nome: this.gridModel().nome,
@@ -212,10 +210,12 @@ export class GridsdialogPage implements OnInit {
   });
 
   ngOnInit(): void {
-    this.gridForm().value.update(v => ({...v, ...({
-      nome: this.gridSignal().nome,
-      descrizione: this.gridSignal().descrizione
-    })}));
+    this.gridForm().value.update(v => ({
+      ...v, ...({
+        nome: this.gridSignal().nome,
+        descrizione: this.gridSignal().descrizione
+      })
+    }));
     this.indicatorsList.set(this.gridSignal().indicatori);
 
     if (this.gridKey) {
@@ -226,10 +226,12 @@ export class GridsdialogPage implements OnInit {
         console.log("grid", grid);
         this.gridSignal.set(grid);
         this.indicatorsList.set(grid.indicatori);
-        this.gridForm().value.update(v => ({...v, ...({
-          nome: grid.nome,
-          descrizione: grid.descrizione
-        })}));
+        this.gridForm().value.update(v => ({
+          ...v, ...({
+            nome: grid.nome,
+            descrizione: grid.descrizione
+          })
+        }));
       });
     }
     else {

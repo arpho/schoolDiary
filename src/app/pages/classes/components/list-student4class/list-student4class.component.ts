@@ -46,7 +46,7 @@ import {
 } from 'ionicons/icons';
 import { cloudUploadOutline, helpBuoyOutline } from 'ionicons/icons';
 import { ActivatedRoute, Router } from '@angular/router';
-import { ModalController } from '@ionic/angular';
+import { ModalController } from '@ionic/angular/standalone';
 import { UploadStudentsComponent } from '../uploadStudents/upload-students/upload-students.component';
 import { UserDialogPage } from '../../../users/user-dialog/user-dialog.page';
 import { StudentAverageGradeDisplayComponent } from '../student-average-grade-display/student-average-grade-display.component';

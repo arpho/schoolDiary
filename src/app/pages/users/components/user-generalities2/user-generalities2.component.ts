@@ -130,7 +130,7 @@ export class UserGeneralities2Component implements OnInit {
       if (user.key) {
         this.syncFormWithUser(user);
       }
-    }, { allowSignalWrites: true });
+    });
   }
 
   onClassesChange(classes: AssignedClass[]) {
