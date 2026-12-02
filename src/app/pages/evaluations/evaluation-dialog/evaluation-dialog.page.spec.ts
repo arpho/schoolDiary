@@ -7,10 +7,13 @@ import { UsersService } from 'src/app/shared/services/users.service';
 import { GridsService } from 'src/app/shared/services/grids/grids.service';
 import { EvaluationService } from '../services/evaluation/evaluation.service';
 import { ClassiService } from '../../classes/services/classi.service';
-import { ModalController, IonicModule } from '@ionic/angular';
-import { AlertController } from '@ionic/angular/standalone';
+import { IonicModule } from '@ionic/angular';
+import { AlertController, ModalController } from '@ionic/angular/standalone';
 import { Evaluation } from 'src/app/pages/evaluations/models/evaluation';
+import { ActivityModel } from 'src/app/pages/activities/models/activityModel';
 import { DocumentModel } from '../../classes/models/documentModel';
+import { UserModel } from 'src/app/shared/models/userModel';
+import { UsersRole } from 'src/app/shared/models/usersRole';
 import { of } from 'rxjs';
 
 describe('EvaluationDialogPage', () => {
@@ -90,5 +93,84 @@ describe('EvaluationDialogPage', () => {
     expect(evaluationSpy.updateEvaluation).toHaveBeenCalled();
     expect(unsavedAtDismiss).toBeFalse();
     expect(component.hasUnsavedChanges()).toBeFalse();
+  });
+
+  it('should select an activity and auto-fill description once without triggering an infinite signal loop', async () => {
+    component.activities.set([
+      new ActivityModel({ key: 'act-1', title: 'Verifica di Matematica', date: '2026-11-30T08:00:00.000Z' }).setKey('act-1')
+    ]);
+
+    component.evaluationform().value.update(v => ({
+      ...v,
+      description: '',
+      activityKey: 'act-1'
+    }));
+
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(component.evaluationModel().activityKey).toBe('act-1');
+    expect(component.evaluationModel().description).toBe('Verifica di Matematica');
+  });
+
+  it('should block saving, show readonly tooltips/banner, and disable document mutations when another teacher opens an evaluation', async () => {
+    evaluationSpy.updateEvaluation.calls.reset();
+    toasterSpy.presentToast.calls.reset();
+
+    component.loggedUser.set(new UserModel({ key: 'teacher1', role: UsersRole.TEACHER }));
+    component.existingTeacherKey.set('teacher2');
+    component.authorTeacherName.set('Verdi Anna');
+    component.evaluationKey = 'eval-other-1';
+    component.enclosedDocuments.set([new DocumentModel({ descrizione: 'Allegato', path: 'https://example.com/a.pdf' })]);
+    fixture.detectChanges();
+
+    expect(component.canEdit()).toBeFalse();
+    expect(component.hasUnsavedChanges()).toBeFalse();
+
+    // Banner + 3 pulsanti Salva disabilitati con tooltip (header, form footer, FAB)
+    const banner: HTMLElement | null = fixture.nativeElement.querySelector('.readonly-banner');
+    expect(banner).toBeTruthy();
+    expect(banner?.textContent).toContain('Verdi Anna');
+    expect(fixture.nativeElement.querySelectorAll('button[aria-disabled="true"]').length).toBe(3);
+
+    // Blocco modifica allegati
+    component.addDocument();
+    expect(component.enclosedDocuments().length).toBe(1);
+    component.removeDocument(0);
+    expect(component.enclosedDocuments().length).toBe(1);
+
+    await component.saveEvaluation();
+
+    expect(evaluationSpy.updateEvaluation).not.toHaveBeenCalled();
+    expect(toasterSpy.presentToast).toHaveBeenCalledWith(
+      jasmine.objectContaining({ message: jasmine.stringMatching(/Verdi Anna/) }),
+      'warning'
+    );
+  });
+
+  it('should preserve the original teacherKey when an ADMIN updates another teacher evaluation', async () => {
+    evaluationSpy.updateEvaluation.calls.reset();
+    evaluationSpy.updateEvaluation.and.returnValue(Promise.resolve());
+    modalSpy.dismiss.and.returnValue(Promise.resolve(true));
+
+    component.loggedUser.set(new UserModel({ key: 'admin-99', role: UsersRole.ADMIN }));
+    component.existingTeacherKey.set('teacher-author-7');
+    component.evaluationKey = 'eval-admin-edit-1';
+    component.evaluationform().value.update(v => ({
+      ...v,
+      description: 'Verifica aggiornata da admin',
+      classKey: 'cls-1',
+      studentKey: 'stu-1'
+    }));
+    fixture.detectChanges();
+
+    expect(component.canEdit()).toBeTrue();
+
+    await component.saveEvaluation();
+
+    expect(evaluationSpy.updateEvaluation).toHaveBeenCalled();
+    const savedEval: Evaluation = evaluationSpy.updateEvaluation.calls.mostRecent().args[0];
+    expect(savedEval.teacherKey).toBe('teacher-author-7');
+    expect(savedEval.key).toBe('eval-admin-edit-1');
   });
 });

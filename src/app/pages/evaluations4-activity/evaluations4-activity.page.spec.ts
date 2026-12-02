@@ -5,6 +5,9 @@ import { ActivitiesService } from '../activities/services/activities.service';
 import { EvaluationService } from '../evaluations/services/evaluation/evaluation.service';
 import { UsersService } from '../../shared/services/users.service';
 import { IonicModule } from '@ionic/angular';
+import { ActionSheetController } from '@ionic/angular/standalone';
+import { UsersRole } from 'src/app/shared/models/usersRole';
+import { UserModel } from 'src/app/shared/models/userModel';
 import { of } from 'rxjs';
 
 describe('Evaluations4ActivityPage', () => {
@@ -185,5 +188,55 @@ describe('Evaluations4ActivityPage', () => {
     expect(component.searchStudentName()).toBe('');
     expect(component.gradeFilter()).toBe('all');
     expect(component.filteredEvaluations().length).toBe(4);
+  });
+
+  it('should restrict actions to read-only for evaluations assigned by another teacher and render tooltip in DOM', async () => {
+    const actionSheetCtrl = TestBed.inject(ActionSheetController);
+    const createSpy = spyOn(actionSheetCtrl, 'create').and.returnValue(
+      Promise.resolve({ present: () => Promise.resolve(), dismiss: () => Promise.resolve() } as any)
+    );
+
+    component.loggedUser.set(new UserModel({ key: 't1', role: UsersRole.TEACHER }));
+    const otherEval = { key: 'e2', teacherKey: 't2', teacherName: 'Verdi Giulia', studentName: 'Mario Rossi', gradeInDecimal: 7, voto: 7, votoMax: 10 };
+    const ownEval = { key: 'e1', teacherKey: 't1', teacherName: 'Rossi Paolo', studentName: 'Anna Bianchi', gradeInDecimal: 8, voto: 8, votoMax: 10 };
+
+    component.evaluations.set([ownEval, otherEval]);
+    fixture.detectChanges();
+
+    expect(component.userCanEdit(ownEval)).toBeTrue();
+    expect(component.userCanEdit(otherEval)).toBeFalse();
+    expect(component.isOtherTeacherEval(otherEval)).toBeTrue();
+
+    // Verifica DOM: tooltip Solo lettura solo sulla riga dell'altro docente
+    const items: NodeListOf<HTMLElement> = fixture.nativeElement.querySelectorAll('ion-item.eval-list-item');
+    expect(items.length).toBe(2);
+    expect(items[0].querySelector('app-readonly-hint-tooltip')).toBeNull();
+    expect(items[1].querySelector('app-readonly-hint-tooltip')).toBeTruthy();
+    expect(items[1].querySelector('[popover="hint"]')?.textContent).toContain('Verdi Giulia');
+    expect(items[1].textContent).toContain('Docente: Verdi Giulia');
+
+    // ActionSheet su valutazione di altro docente: sola lettura + subHeader esplicativo
+    await component.openActionSheet(otherEval, new Event('click'));
+    const args = createSpy.calls.mostRecent().args[0];
+    const buttonTexts = (args?.buttons || []).map((b: any) => b.text);
+    expect(buttonTexts).not.toContain('Modifica');
+    expect(buttonTexts).not.toContain('Archivia');
+    expect(buttonTexts).not.toContain('Elimina');
+    expect(buttonTexts).toContain('Esporta in PDF');
+    expect(args?.subHeader).toContain('Verdi Giulia');
+
+    // ActionSheet su valutazione propria: tutte le azioni abilitate
+    await component.openActionSheet(ownEval, new Event('click'));
+    const ownArgs = createSpy.calls.mostRecent().args[0];
+    const ownButtonTexts = (ownArgs?.buttons || []).map((b: any) => b.text);
+    expect(ownButtonTexts).toContain('Modifica');
+    expect(ownButtonTexts).toContain('Archivia');
+    expect(ownButtonTexts).toContain('Elimina');
+    expect(ownArgs?.subHeader).toBeUndefined();
+
+    // ADMIN può modificare/eliminare qualsiasi valutazione
+    component.loggedUser.set(new UserModel({ key: 'admin-1', role: UsersRole.ADMIN }));
+    expect(component.userCanEdit(otherEval)).toBeTrue();
+    expect(component.isOtherTeacherEval(otherEval)).toBeFalse();
   });
 });

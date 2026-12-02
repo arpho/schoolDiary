@@ -15,6 +15,8 @@ import { DocumentModel } from '../../classes/models/documentModel';
 import { Grids } from 'src/app/shared/models/grids';
 import { Indicatore } from 'src/app/shared/models/indicatore';
 import { Evaluation } from '../models/evaluation';
+import { UserModel } from 'src/app/shared/models/userModel';
+import { UsersRole } from 'src/app/shared/models/usersRole';
 import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
 
 describe('EditEvaluationPage', () => {
@@ -197,5 +199,66 @@ describe('EditEvaluationPage', () => {
     // Modify indicator score inside the grid
     component.grid().indicatori[0].voto = 9;
     expect(component.hasUnsavedChanges()).toBeTrue();
+  });
+
+  it('should enforce read-only mode, render explanatory tooltips/banner, and block edits when another teacher opens an evaluation', async () => {
+    evaluationSpy.updateEvaluation.calls.reset();
+    toasterSpy.presentToast.calls.reset();
+
+    const otherTeacherEval = new Evaluation({
+      description: 'Verifica altro docente',
+      subjectKey: 'subj-1',
+      activityKey: 'act-1',
+      classKey: 'cls-1',
+      studentKey: 'stu-1',
+      teacherKey: 'tch-other'
+    }).setKey('eval123');
+
+    component.loggedUser.set(new UserModel({ key: 'tch-me', role: UsersRole.TEACHER }));
+    component.authorTeacherName.set('Bianchi Laura');
+    component.evaluation.set(otherTeacherEval);
+    component.enclosedDocuments.set([new DocumentModel({ descrizione: 'Doc 1', path: 'https://example.com/1.pdf' })]);
+    fixture.detectChanges();
+
+    expect(component.canEdit()).toBeFalse();
+    expect(component.hasUnsavedChanges()).toBeFalse();
+    expect(component.readonlySaveMessage()).toContain('Bianchi Laura');
+
+    // Verifica DOM: banner di sola lettura + pulsanti Salva (header e FAB) in aria-disabled="true" con tooltip
+    const banner: HTMLElement | null = fixture.nativeElement.querySelector('.readonly-banner');
+    expect(banner).toBeTruthy();
+    expect(banner?.textContent).toContain('Bianchi Laura');
+
+    const disabledButtons: NodeListOf<HTMLButtonElement> = fixture.nativeElement.querySelectorAll('button[aria-disabled="true"]');
+    expect(disabledButtons.length).toBe(2);
+
+    // Blocco aggiunta/rimozione documenti
+    component.addDocument();
+    expect(component.enclosedDocuments().length).toBe(1);
+    component.removeDocument(0);
+    expect(component.enclosedDocuments().length).toBe(1);
+
+    await component.updateEvaluation();
+
+    expect(evaluationSpy.updateEvaluation).not.toHaveBeenCalled();
+    expect(toasterSpy.presentToast).toHaveBeenCalledWith(
+      jasmine.objectContaining({ message: jasmine.stringMatching(/Bianchi Laura/) }),
+      'warning'
+    );
+  });
+
+  it('should allow ADMIN to edit another teacher evaluation without showing read-only banner', () => {
+    const otherTeacherEval = new Evaluation({
+      description: 'Verifica docente',
+      teacherKey: 'tch-other'
+    }).setKey('eval123');
+
+    component.loggedUser.set(new UserModel({ key: 'admin-1', role: UsersRole.ADMIN }));
+    component.evaluation.set(otherTeacherEval);
+    fixture.detectChanges();
+
+    expect(component.canEdit()).toBeTrue();
+    expect(fixture.nativeElement.querySelector('.readonly-banner')).toBeNull();
+    expect(fixture.nativeElement.querySelectorAll('button[aria-disabled="true"]').length).toBe(0);
   });
 });
