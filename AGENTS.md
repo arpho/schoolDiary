@@ -53,5 +53,11 @@ In sintesi operativa:
      - `PATCH` (`x.y.Z+1`): bugfix, rifiniture UI/UX, refactoring interni o pulizie del codice.
      - `MINOR` (`x.Y+1.0`): nuove funzionalità retrocompatibili.
      - `MAJOR` (`X+1.0.0`): modifiche architetturali o breaking changes.
-2. **Allineamento Changelog**:
-   - Aggiornare contestualmente [CHANGELOG.md](CHANGELOG.md) e la pagina in-app [src/app/pages/changelog/changelog.page.html](src/app/pages/changelog/changelog.page.html).
+2. **Aggiornamento Obbligatorio della Pagina di Changelog In-App e di `CHANGELOG.md`**:
+   - Ogni modifica al codice sorgente o incremento di versione **DEVE** essere documentato contestualmente sia in [CHANGELOG.md](CHANGELOG.md) sia nella pagina in-app [src/app/pages/changelog/changelog.page.html](src/app/pages/changelog/changelog.page.html).
+   - In [src/app/pages/changelog/changelog.page.html](src/app/pages/changelog/changelog.page.html), aggiungere sempre una nuova `<ion-card>` in cima a `.changelog-container` con:
+     - badge della versione (`<ion-badge>`) e data corrente;
+     - titolo sintetico e descrizione chiara in italiano delle novità/correzioni;
+     - eventuale lista `<ion-list>` con icone registrate in [src/app/pages/changelog/changelog.page.ts](src/app/pages/changelog/changelog.page.ts) tramite `addIcons()` (registrando eventuali nuove icone usate);
+     - escape obbligatorio di ogni carattere `@` testuale nel template HTML come `&#64;` per prevenire errori di compilazione Angular (`NG5002`).
+   - Nessun task che modifica l'applicazione può considerarsi concluso se la pagina di changelog in-app non riflette l'ultima versione rilasciata.
